@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AppSetting;
+use App\Models\Booking;
+use App\Models\Bus;
+use App\Models\Destination;
+use App\Models\Payment;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class BookingService
+{
+    public function isBusAvailable(
+        Bus $bus,
+        Carbon|string $startDate,
+        Carbon|string $endDate,
+        ?int $ignoreBookingId = null,
+    ): bool {
+        $start = Carbon::parse($startDate)->toDateString();
+        $end = Carbon::parse($endDate)->toDateString();
+
+        return ! $bus->bookings()
+            ->blocking()
+            ->when($ignoreBookingId, fn ($query) => $query->whereKeyNot($ignoreBookingId))
+            ->whereDate('start_date', '<=', $end)
+            ->whereDate('end_date', '>=', $start)
+            ->exists();
+    }
+
+    public function create(User $user, array $data): Booking
+    {
+        $bus = Bus::query()->active()->find($data['bus_id']);
+
+        if (! $bus) {
+            throw ValidationException::withMessages([
+                'bus_id' => 'Armada tidak tersedia atau sedang tidak aktif.',
+            ]);
+        }
+
+        $destination = null;
+
+        if (! empty($data['destination_id'])) {
+            $destination = Destination::query()->active()->find($data['destination_id']);
+
+            if (! $destination) {
+                throw ValidationException::withMessages([
+                    'destination_id' => 'Tujuan tidak tersedia.',
+                ]);
+            }
+        }
+
+        $start = Carbon::parse($data['start_date'])->startOfDay();
+        $end = Carbon::parse($data['end_date'])->startOfDay();
+
+        if ($end->lt($start)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            ]);
+        }
+
+        if (! $this->isBusAvailable($bus, $start, $end)) {
+            throw ValidationException::withMessages([
+                'start_date' => 'Armada sudah dipesan pada rentang tanggal tersebut. Pilih tanggal atau armada lain.',
+            ]);
+        }
+
+        $days = (int) $start->diffInDays($end) + 1;
+        $unitPrice = (float) $bus->price_per_day;
+        $destinationFee = $destination ? (float) $destination->additional_price : 0.0;
+        $totalPrice = round($unitPrice * $days + $destinationFee, 2);
+        $dpPercentage = (int) AppSetting::current()->dp_percentage;
+        $dpAmount = round($totalPrice * $dpPercentage / 100, 2);
+
+        return DB::transaction(function () use (
+            $user,
+            $bus,
+            $destination,
+            $data,
+            $start,
+            $end,
+            $days,
+            $unitPrice,
+            $destinationFee,
+            $totalPrice,
+            $dpPercentage,
+            $dpAmount,
+        ): Booking {
+            $booking = Booking::create([
+                'code' => $this->generateCode(),
+                'user_id' => $user->id,
+                'bus_id' => $bus->id,
+                'destination_id' => $destination?->id,
+                'start_date' => $start->toDateString(),
+                'end_date' => $end->toDateString(),
+                'pickup_point' => trim((string) $data['pickup_point']),
+                'notes' => isset($data['notes']) ? trim((string) $data['notes']) : null,
+                'days' => $days,
+                'unit_price' => $unitPrice,
+                'destination_fee' => $destinationFee,
+                'total_price' => $totalPrice,
+                'dp_percentage' => $dpPercentage,
+                'dp_amount' => $dpAmount,
+                'remaining_amount' => round($totalPrice - $dpAmount, 2),
+                'status' => Booking::STATUS_PENDING,
+            ]);
+
+            $booking->statusHistories()->create([
+                'status' => Booking::STATUS_PENDING,
+                'note' => 'Pesanan dibuat, menunggu pembayaran DP.',
+                'changed_by' => $user->id,
+            ]);
+
+            return $booking;
+        });
+    }
+
+    public function registerPayment(
+        Booking $booking,
+        string $type,
+        UploadedFile $proof,
+        ?string $note,
+        int $changedBy,
+    ): Payment {
+        if (! in_array($booking->status, [
+            Booking::STATUS_PENDING,
+            Booking::STATUS_WAITING_VERIFICATION,
+            Booking::STATUS_CONFIRMED,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'type' => 'Pembayaran tidak dapat diunggah untuk status pesanan ini.',
+            ]);
+        }
+
+        $hasApprovedDp = $booking->payments()
+            ->where('type', Payment::TYPE_DP)
+            ->where('status', Payment::STATUS_APPROVED)
+            ->exists();
+
+        if ($booking->payments()
+            ->where('type', $type)
+            ->where('status', Payment::STATUS_UNVERIFIED)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'type' => 'Bukti pembayaran ini masih menunggu verifikasi admin.',
+            ]);
+        }
+
+        if ($type === Payment::TYPE_DP && $hasApprovedDp) {
+            throw ValidationException::withMessages([
+                'type' => 'DP untuk pesanan ini sudah dibayar.',
+            ]);
+        }
+
+        if ($type === Payment::TYPE_SETTLEMENT && ! $hasApprovedDp) {
+            throw ValidationException::withMessages([
+                'type' => 'Pelunasan hanya dapat dibayar setelah DP disetujui admin.',
+            ]);
+        }
+
+        $amount = $type === Payment::TYPE_DP
+            ? (float) $booking->dp_amount
+            : (float) $booking->remaining_amount;
+
+        if ($amount <= 0) {
+            throw ValidationException::withMessages([
+                'type' => 'Tidak ada tagihan yang perlu dibayar.',
+            ]);
+        }
+
+        $path = $proof->store('payment-proofs', 'public');
+
+        return DB::transaction(function () use ($booking, $type, $amount, $path, $note, $changedBy): Payment {
+            $payment = $booking->payments()->create([
+                'type' => $type,
+                'amount' => $amount,
+                'proof_path' => $path,
+                'status' => Payment::STATUS_UNVERIFIED,
+                'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
+            ]);
+
+            $label = $type === Payment::TYPE_DP ? 'DP' : 'pelunasan';
+            $booking->transitionTo(
+                Booking::STATUS_WAITING_VERIFICATION,
+                'Bukti pembayaran '.$label.' diunggah, menunggu verifikasi admin.',
+                $changedBy,
+            );
+
+            return $payment;
+        });
+    }
+
+    public function approvePayment(Payment $payment, User $admin): Payment
+    {
+        return DB::transaction(function () use ($payment, $admin): Payment {
+            $payment->update([
+                'status' => Payment::STATUS_APPROVED,
+                'verified_by' => $admin->id,
+                'verified_at' => now(),
+            ]);
+
+            $booking = $payment->booking;
+            $label = $payment->type === Payment::TYPE_DP ? 'DP' : 'pelunasan';
+
+            $oldStatus = $booking->status;
+
+            if ($payment->type === Payment::TYPE_DP) {
+                $booking->transitionTo(
+                    Booking::STATUS_CONFIRMED,
+                    'Pembayaran DP diverifikasi admin.',
+                    $admin->id,
+                );
+            } else {
+                $booking->transitionTo(
+                    Booking::STATUS_CONFIRMED,
+                    'Pelunasan diverifikasi admin. Pesanan siap berangkat.',
+                    $admin->id,
+                );
+            }
+
+            $newStatus = $booking->status;
+
+            return $payment->refresh();
+        });
+    }
+
+    public function rejectPayment(Payment $payment, User $admin, ?string $note = null): Payment
+    {
+        return DB::transaction(function () use ($payment, $admin, $note): Payment {
+            $payment->update([
+                'status' => Payment::STATUS_REJECTED,
+                'verified_by' => $admin->id,
+                'verified_at' => now(),
+                'note' => $note !== null && trim($note) !== ''
+                    ? trim($note)
+                    : $payment->note,
+            ]);
+
+            $booking = $payment->booking;
+            $oldStatus = $booking->status;
+            $stillWaiting = $booking->payments()
+                ->where('status', Payment::STATUS_UNVERIFIED)
+                ->exists();
+
+            if ($booking->status === Booking::STATUS_WAITING_VERIFICATION && ! $stillWaiting) {
+                $booking->transitionTo(
+                    Booking::STATUS_PENDING,
+                    'Pembayaran ditolak admin'.($note ? ': '.$note : '.'),
+                    $admin->id,
+                );
+            }
+
+            $newStatus = $booking->status;
+
+            return $payment->refresh();
+        });
+    }
+
+    public function cancel(Booking $booking, ?int $changedBy = null, ?string $note = null): Booking
+    {
+        if (! $booking->canBeCancelled()) {
+            throw ValidationException::withMessages([
+                'status' => 'Pesanan dengan status ini tidak dapat dibatalkan.',
+            ]);
+        }
+
+        $oldStatus = $booking->status;
+
+        $booking->transitionTo(
+            Booking::STATUS_CANCELLED,
+            $note ?? 'Pesanan dibatalkan oleh pelanggan.',
+            $changedBy,
+        );
+
+        $newStatus = $booking->status;
+
+        return $booking->refresh();
+    }
+
+    public function generateCode(): string
+    {
+        do {
+            $code = 'MPW-'.now()->format('ymd').'-'.strtoupper(Str::random(4));
+        } while (Booking::query()->where('code', $code)->exists());
+
+        return $code;
+    }
+}

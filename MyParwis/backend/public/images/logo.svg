@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 48" fill="none">
+  <rect width="48" height="48" rx="12" fill="#7C3AED"/>
+  <path d="M13 17.5C13 15.6 14.6 14 16.5 14H31.5C33.4 14 35 15.6 35 17.5V30.5C35 31.9 33.9 33 32.5 33H31V35H27V33H21V35H17V33H15.5C14.1 33 13 31.9 13 30.5V17.5Z" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M16 21H32M16 26H32" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="19" cy="29.5" r="1.5" fill="white"/>
+  <circle cx="29" cy="29.5" r="1.5" fill="white"/>
+  <text x="58" y="32" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="white">MyParwis</text>
+</svg>

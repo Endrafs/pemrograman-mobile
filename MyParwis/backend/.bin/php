@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Local PHP wrapper for machines whose system PHP is missing PDO MySQL/SQLite.
+# It only activates when the local extensions in .php-ext/ are present and the
+# system PHP does not already provide them.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+EXT="$ROOT/.php-ext"
+
+if [ -d "$EXT" ]; then
+  CONF="$EXT/conf.d"
+  mkdir -p "$CONF"
+  rm -f "$CONF"/*.ini
+
+  have_ext() {
+    /usr/bin/php -r 'exit(extension_loaded($argv[1]) ? 0 : 1);' "$1" >/dev/null 2>&1
+  }
+
+  add_ext() {
+    local name="$1"
+    local order="$2"
+
+    if [ ! -f "$EXT/$name.so" ]; then
+      return
+    fi
+
+    if have_ext "$name"; then
+      return
+    fi
+
+    printf 'extension=%s\n' "$EXT/$name.so" > "$CONF/$order-$name.ini"
+  }
+
+  add_ext mysqlnd 10
+  add_ext pdo_mysql 20
+  add_ext mysqli 21
+  add_ext pdo_sqlite 30
+  add_ext sqlite3 31
+
+  export PHP_INI_SCAN_DIR="/etc/php/8.3/cli/conf.d:$CONF"
+fi
+
+exec /usr/bin/php "$@"

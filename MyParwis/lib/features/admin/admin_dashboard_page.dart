@@ -1,0 +1,308 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/glassmorphism.dart';
+import '../../shared/widgets/brand_mark.dart';
+import '../../shared/widgets/floating_nav_bar.dart';
+import '../../state/app_state.dart';
+import 'admin_bookings_page.dart';
+import 'admin_buses_page.dart';
+import 'admin_overview_tab.dart';
+import 'admin_payments_page.dart';
+import 'admin_settings_page.dart';
+import 'widgets/admin_widgets.dart';
+
+class AdminDashboardPage extends StatefulWidget {
+  const AdminDashboardPage({super.key});
+
+  @override
+  State<AdminDashboardPage> createState() => _AdminDashboardPageState();
+}
+
+class _AdminDashboardPageState extends State<AdminDashboardPage>
+    with SingleTickerProviderStateMixin {
+  final ValueNotifier<int> _refresh = ValueNotifier<int>(0);
+  final ValueNotifier<int> _busFormRequest = ValueNotifier<int>(0);
+  late final AnimationController _switchController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+    value: 1,
+  );
+  late final List<Widget> _pages;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      AdminOverviewTab(
+        refresh: _refresh,
+        onSelectTab: _select,
+        onAddBus: _openBusForm,
+      ),
+      AdminBusesTab(
+        refresh: _refresh,
+        onChanged: _notifyChanged,
+        formRequest: _busFormRequest,
+      ),
+      AdminBookingsTab(refresh: _refresh, onChanged: _notifyChanged),
+      AdminPaymentsTab(refresh: _refresh, onChanged: _notifyChanged),
+    ];
+  }
+
+  @override
+  void dispose() {
+    _switchController.dispose();
+    _refresh.dispose();
+    _busFormRequest.dispose();
+    super.dispose();
+  }
+
+  void _notifyChanged() {
+    _refresh.value++;
+  }
+
+  void _select(int index) {
+    if (_index == index) {
+      return;
+    }
+    setState(() => _index = index);
+    _switchController.forward(from: 0);
+  }
+
+  void _openBusForm() {
+    _select(1);
+    _busFormRequest.value++;
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const AdminSettingsPage()),
+    );
+    _notifyChanged();
+  }
+
+  Future<void> _logout() async {
+    final ok = await confirmAdminAction(
+      context,
+      title: 'Keluar dari panel admin',
+      message: 'Anda akan keluar dari sesi admin saat ini.',
+      confirmLabel: 'Keluar',
+      destructive: true,
+    );
+    if (!ok || !mounted) {
+      return;
+    }
+    await context.read<AppState>().logout();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+
+    return Scaffold(
+      backgroundColor: AppColors.black,
+      extendBody: true,
+      body: AuroraBackground(
+        accent: accent,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _AdminHeader(
+                accent: accent,
+                onRefresh: _notifyChanged,
+                onSettings: _openSettings,
+                onLogout: _logout,
+              ),
+              Expanded(
+                child: AnimatedBuilder(
+                  animation: _switchController,
+                  builder: (context, child) {
+                    final progress = _switchController.value;
+                    return Opacity(
+                      opacity: 0.35 + 0.65 * progress,
+                      child: Transform.translate(
+                        offset: Offset(0, 14 * (1 - progress)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: IndexedStack(index: _index, children: _pages),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: FloatingNavBar(
+        selectedIndex: _index,
+        onSelected: _select,
+        items: const [
+          FloatingNavItem(
+            icon: Icons.space_dashboard_outlined,
+            activeIcon: Icons.space_dashboard_rounded,
+            label: 'Dasbor',
+          ),
+          FloatingNavItem(
+            icon: Icons.directions_bus_outlined,
+            activeIcon: Icons.directions_bus_filled_rounded,
+            label: 'Armada',
+          ),
+          FloatingNavItem(
+            icon: Icons.receipt_long_outlined,
+            activeIcon: Icons.receipt_long_rounded,
+            label: 'Pesanan',
+          ),
+          FloatingNavItem(
+            icon: Icons.account_balance_wallet_outlined,
+            activeIcon: Icons.account_balance_wallet_rounded,
+            label: 'Pembayaran',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminHeader extends StatelessWidget {
+  const _AdminHeader({
+    required this.accent,
+    required this.onRefresh,
+    required this.onSettings,
+    required this.onLogout,
+  });
+
+  final Color accent;
+  final VoidCallback onRefresh;
+  final VoidCallback onSettings;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: AppColors.black.withOpacity(0.55),
+        border: Border(
+          bottom: BorderSide(color: AppColors.border.withOpacity(0.75)),
+        ),
+      ),
+      child: Row(
+        children: [
+          const BrandMark(size: 34),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'MyParwis',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                SizedBox(height: 1),
+                Text(
+                  'Your Comfort is Our Priority',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 8.5,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: accent.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: accent.withOpacity(0.4)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.verified_user_rounded, size: 11, color: accent),
+                const SizedBox(width: 4),
+                Text(
+                  'ADMIN',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Menu admin',
+            icon: const Icon(Icons.menu_rounded, size: 22),
+            color: AppColors.cardAlt,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            onSelected: (value) {
+              switch (value) {
+                case 'refresh':
+                  onRefresh();
+                  break;
+                case 'settings':
+                  onSettings();
+                  break;
+                case 'logout':
+                  onLogout();
+                  break;
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.refresh_rounded, size: 19),
+                  title: Text('Muat ulang data'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'settings',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.settings_outlined, size: 19),
+                  title: Text('Pengaturan aplikasi'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'logout',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.logout_rounded,
+                    size: 19,
+                    color: AppColors.danger,
+                  ),
+                  title: Text(
+                    'Keluar',
+                    style: TextStyle(color: AppColors.danger),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
