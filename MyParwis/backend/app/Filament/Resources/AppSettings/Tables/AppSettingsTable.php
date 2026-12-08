@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\AppSettings\Tables;
 
-use Filament\Actions\EditAction;
+use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -28,7 +28,7 @@ class AppSettingsTable
                     ->label('Diperbarui')
                     ->dateTime('d M Y H:i'),
             ])
-            ->recordActions([
+            ->actions([
                 EditAction::make(),
             ]);
     }

@@ -78,4 +78,16 @@ echo ""
 echo "  Tekan Ctrl+C untuk menghentikan server."
 echo ""
 
-exec "$PHP_BIN" artisan serve --host="$HOST" --port="$PORT"
+# 6. Naikkan batas upload agar foto dari HP (3-8 MB) tidak gagal di tengah
+#    jalan. Nilai ini hanya berlaku untuk server pengembangan ini.
+#
+#    `artisan serve` menjalankan proses `php -S` baru sehingga opsi -d milik
+#    proses induk tidak ikut terbawa. Menjalankan server bawaan PHP secara
+#    langsung memastikan batas upload benar-benar dipakai, sekaligus tetap
+#    memakai server.php untuk header CORS aset /storage.
+cd "$ROOT/public"
+exec "$PHP_BIN" \
+  -d upload_max_filesize=12M \
+  -d post_max_size=14M \
+  -d memory_limit=256M \
+  -S "$HOST:$PORT" "$ROOT/server.php"

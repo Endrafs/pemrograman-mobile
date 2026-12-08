@@ -4,11 +4,10 @@ namespace App\Filament\Resources\Payments\Tables;
 
 use App\Models\Payment;
 use App\Services\BookingService;
-use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
-use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Actions\Action;
+use Filament\Tables\Actions\ViewAction;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -67,13 +66,13 @@ class PaymentsTable
                     ->label('Jenis')
                     ->options(Payment::typeLabels()),
             ])
-            ->recordActions([
+            ->actions([
                 ViewAction::make()
                     ->label('Lihat')
                     ->iconButton(),
                 Action::make('approve')
                     ->label('Setujui')
-                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->visible(fn (Payment $record): bool => $record->status === Payment::STATUS_UNVERIFIED)
                     ->requiresConfirmation()
@@ -89,12 +88,12 @@ class PaymentsTable
                     }),
                 Action::make('reject')
                     ->label('Tolak')
-                    ->icon(Heroicon::OutlinedXCircle)
+                    ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->visible(fn (Payment $record): bool => $record->status === Payment::STATUS_UNVERIFIED)
                     ->requiresConfirmation()
                     ->modalHeading('Tolak pembayaran ini?')
-                    ->schema([
+                    ->form([
                         Textarea::make('note')
                             ->label('Alasan penolakan')
                             ->required()

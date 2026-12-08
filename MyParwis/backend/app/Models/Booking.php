@@ -144,6 +144,20 @@ class Booking extends Model
             ->isNotEmpty();
     }
 
+    /**
+     * Transaksi Midtrans yang belum dibayar tidak mengunci tagihan berikutnya:
+     * pengguna masih bisa membuka kembali halaman pembayaran atau beralih ke
+     * transfer manual. Hanya bukti transfer yang menunggu verifikasi admin
+     * yang menahan tombol pembayaran.
+     */
+    public function hasPendingManualPayment(string $type): bool
+    {
+        return $this->payments
+            ->where('type', $type)
+            ->where('status', Payment::STATUS_UNVERIFIED)
+            ->contains(fn (Payment $payment) => ! $payment->isMidtrans());
+    }
+
     public function requiredPaymentAmount(string $type): float
     {
         return $type === Payment::TYPE_DP
@@ -157,7 +171,8 @@ class Booking extends Model
             return null;
         }
 
-        if ($this->hasPendingPayment(Payment::TYPE_DP) || $this->hasPendingPayment(Payment::TYPE_SETTLEMENT)) {
+        if ($this->hasPendingManualPayment(Payment::TYPE_DP)
+            || $this->hasPendingManualPayment(Payment::TYPE_SETTLEMENT)) {
             return null;
         }
 

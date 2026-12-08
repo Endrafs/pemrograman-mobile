@@ -17,7 +17,7 @@ class StorePaymentRequest extends FormRequest
     {
         return [
             'type' => ['required', Rule::in([Payment::TYPE_DP, Payment::TYPE_SETTLEMENT])],
-            'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             'note' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -30,7 +30,8 @@ class StorePaymentRequest extends FormRequest
             'proof.required' => 'Bukti transfer wajib diunggah.',
             'proof.image' => 'Bukti transfer harus berupa gambar.',
             'proof.mimes' => 'Format gambar harus JPG, PNG, atau WEBP.',
-            'proof.max' => 'Ukuran gambar maksimal 4 MB.',
+            'proof.max' => 'Ukuran gambar maksimal 8 MB.',
+            'proof.uploaded' => 'Foto gagal diunggah. Pastikan ukuran foto di bawah 8 MB lalu coba lagi.',
             'note.max' => 'Catatan maksimal 500 karakter.',
         ];
     }

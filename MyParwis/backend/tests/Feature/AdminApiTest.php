@@ -9,6 +9,8 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -39,6 +41,16 @@ class AdminApiTest extends TestCase
             'status' => Bus::STATUS_ACTIVE,
             'sort_order' => 1,
         ], $overrides));
+    }
+
+    private function fakeBusPhoto(string $name = 'bus.png'): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'bus').'.png';
+        file_put_contents($path, base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        ));
+
+        return new UploadedFile($path, $name, 'image/png', null, true);
     }
 
     private function makeBooking(User $user, Bus $bus, array $overrides = []): Booking
@@ -265,6 +277,50 @@ class AdminApiTest extends TestCase
         $this->deleteJson("/api/admin/buses/{$busId}")->assertOk();
 
         $this->assertDatabaseMissing('buses', ['id' => $busId]);
+    }
+
+    public function test_admin_can_upload_and_delete_bus_photos(): void
+    {
+        Storage::fake('public');
+        $bus = $this->makeBus();
+        Sanctum::actingAs($this->makeAdmin());
+
+        $first = $this->post("/api/admin/buses/{$bus->id}/photos", [
+            'photo' => $this->fakeBusPhoto('depan.png'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonCount(1, 'data.photos')
+            ->assertJsonPath('data.photos.0.is_primary', true);
+
+        $firstId = $first->json('data.photos.0.id');
+        $firstPath = $bus->photos()->findOrFail($firstId)->path;
+        Storage::disk('public')->assertExists($firstPath);
+
+        // Foto pertama otomatis utama; foto kedua tidak menimpa kecuali diminta.
+        $second = $this->post("/api/admin/buses/{$bus->id}/photos", [
+            'photo' => $this->fakeBusPhoto('belakang.png'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonCount(2, 'data.photos');
+
+        $secondId = $second->json('data.photos.1.id');
+        $this->assertFalse(
+            $bus->photos()->findOrFail($secondId)->is_primary,
+        );
+
+        $this->postJson("/api/admin/buses/{$bus->id}/photos/{$secondId}/primary")
+            ->assertOk()
+            ->assertJsonPath('data.photos.1.is_primary', true);
+
+        $this->assertTrue($bus->photos()->findOrFail($secondId)->is_primary);
+        $this->assertFalse($bus->photos()->findOrFail($firstId)->is_primary);
+
+        $this->deleteJson("/api/admin/buses/{$bus->id}/photos/{$firstId}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.photos');
+
+        Storage::disk('public')->assertMissing($firstPath);
+        $this->assertDatabaseMissing('bus_photos', ['id' => $firstId]);
     }
 
     public function test_admin_cannot_delete_a_bus_with_bookings(): void

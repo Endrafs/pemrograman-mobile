@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
@@ -226,5 +227,151 @@ class BookingApiTest extends TestCase
             ->assertJsonPath('data.status', Booking::STATUS_CANCELLED);
 
         $this->assertNotNull($booking->refresh()->cancelled_at);
+    }
+
+    public function test_midtrans_simulation_can_be_started_and_completed_without_server_key(): void
+    {
+        config(['services.midtrans.server_key' => null]);
+
+        $user = User::factory()->create();
+        $booking = $this->makeBooking($user, $this->makeBus());
+        Sanctum::actingAs($user);
+
+        $snap = $this->postJson("/api/bookings/{$booking->code}/payments/snap", [
+            'type' => Payment::TYPE_DP,
+        ])->assertCreated()
+            ->assertJsonPath('data.provider', Payment::PROVIDER_MIDTRANS)
+            ->assertJsonPath('data.mode', 'simulation')
+            ->assertJsonPath('data.configured', false)
+            ->assertJsonPath('data.payment.status', Payment::STATUS_UNVERIFIED);
+
+        $paymentId = $snap->json('data.payment.id');
+
+        $this->assertStringStartsWith(
+            'SIMULATION-',
+            $snap->json('data.snap_token'),
+        );
+
+        // Halaman simulasi memakai detail transaksi dari backend, bukan
+        // sekadar dialog konfirmasi.
+        $snap->assertJsonPath(
+            'data.simulation.order_id',
+            $snap->json('data.payment.provider_order_id'),
+        )
+            ->assertJsonCount(3, 'data.simulation.methods')
+            ->assertJsonPath('data.simulation.methods.0.id', 'qris')
+            ->assertJsonPath('data.simulation.methods.1.id', 'bca_va')
+            ->assertJsonPath('data.simulation.methods.2.id', 'gopay');
+
+        $this->assertStringStartsWith(
+            '000201',
+            (string) $snap->json('data.simulation.methods.0.qr_string'),
+        );
+        $this->assertNotEmpty($snap->json('data.simulation.methods.1.va_number'));
+
+        // Transaksi online yang belum dibayar tidak mengunci tombol pembayaran.
+        $this->assertSame(
+            Payment::TYPE_DP,
+            $booking->refresh()->load('payments')->nextPaymentType(),
+        );
+
+        $this->postJson(
+            "/api/bookings/{$booking->code}/payments/{$paymentId}/simulate",
+            ['method' => 'qris'],
+        )
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', Payment::STATUS_APPROVED)
+            ->assertJsonPath(
+                'data.payment.note',
+                'Pembayaran online Midtrans berhasil (SIMULASI QRIS).',
+            )
+            ->assertJsonPath('data.booking.status', Booking::STATUS_CONFIRMED);
+
+        $payment = Payment::findOrFail($paymentId);
+        $this->assertNotNull($payment->paid_at);
+        $this->assertSame(
+            Payment::TYPE_SETTLEMENT,
+            $booking->refresh()->load('payments')->nextPaymentType(),
+        );
+    }
+
+    public function test_midtrans_sandbox_snap_and_notification_are_verified(): void
+    {
+        config([
+            'services.midtrans.server_key' => 'SB-Mid-server-test',
+            'services.midtrans.client_key' => 'SB-Mid-client-test',
+            'services.midtrans.is_production' => false,
+        ]);
+
+        Http::fake([
+            'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token-123',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token-123',
+            ], 201),
+        ]);
+
+        $user = User::factory()->create();
+        $booking = $this->makeBooking($user, $this->makeBus());
+        Sanctum::actingAs($user);
+
+        $snap = $this->postJson("/api/bookings/{$booking->code}/payments/snap", [
+            'type' => Payment::TYPE_DP,
+        ])->assertCreated()
+            ->assertJsonPath('data.mode', 'sandbox')
+            ->assertJsonPath('data.configured', true)
+            ->assertJsonPath('data.snap_token', 'snap-token-123')
+            ->assertJsonPath('data.simulation', null);
+
+        $orderId = $snap->json('data.payment.provider_order_id');
+        $grossAmount = number_format((float) $booking->dp_amount, 2, '.', '');
+        $statusCode = '200';
+
+        $signature = hash(
+            'sha512',
+            $orderId.$statusCode.$grossAmount.'SB-Mid-server-test',
+        );
+
+        $this->postJson('/api/payments/midtrans/notification', [
+            'order_id' => $orderId,
+            'status_code' => $statusCode,
+            'gross_amount' => $grossAmount,
+            'transaction_status' => 'settlement',
+            'fraud_status' => 'accept',
+            'signature_key' => $signature,
+        ])->assertOk()->assertJsonPath('status', Payment::STATUS_APPROVED);
+
+        $this->assertSame(
+            Booking::STATUS_CONFIRMED,
+            $booking->refresh()->status,
+        );
+    }
+
+    public function test_manual_proof_replaces_pending_midtrans_transaction(): void
+    {
+        Storage::fake('public');
+        config(['services.midtrans.server_key' => null]);
+
+        $user = User::factory()->create();
+        $booking = $this->makeBooking($user, $this->makeBus());
+        Sanctum::actingAs($user);
+
+        $snap = $this->postJson("/api/bookings/{$booking->code}/payments/snap", [
+            'type' => Payment::TYPE_DP,
+        ])->assertCreated();
+
+        $this->post("/api/bookings/{$booking->code}/payments", [
+            'type' => Payment::TYPE_DP,
+            'proof' => $this->fakeProof('dp.png'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $this->assertSame(
+            Payment::STATUS_REJECTED,
+            Payment::findOrFail($snap->json('data.payment.id'))->status,
+        );
+
+        $this->assertSame(
+            Payment::PROVIDER_MANUAL,
+            Payment::query()->where('status', Payment::STATUS_UNVERIFIED)->sole()->provider,
+        );
     }
 }

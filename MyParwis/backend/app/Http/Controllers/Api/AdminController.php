@@ -9,12 +9,15 @@ use App\Http\Resources\PaymentResource;
 use App\Models\AppSetting;
 use App\Models\Booking;
 use App\Models\Bus;
+use App\Models\BusPhoto;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
@@ -264,9 +267,77 @@ class AdminController extends Controller
             'Armada memiliki riwayat pesanan. Ubah status menjadi nonaktif.',
         );
 
+        $bus->photos->each(fn (BusPhoto $photo) => Storage::disk('public')->delete($photo->path));
         $bus->delete();
 
         return response()->json(['message' => 'Armada berhasil dihapus.']);
+    }
+
+    public function storeBusPhoto(Request $request, Bus $bus): JsonResponse
+    {
+        $request->validate([
+            'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'is_primary' => ['sometimes', 'boolean'],
+        ], [
+            'photo.required' => 'Pilih foto bus terlebih dahulu.',
+            'photo.image' => 'Foto bus harus berupa gambar.',
+            'photo.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto maksimal 8 MB.',
+            'photo.uploaded' => 'Foto gagal diunggah. Pastikan ukuran di bawah 8 MB.',
+        ]);
+
+        $makePrimary = $request->boolean('is_primary') || ! $bus->photos()->exists();
+
+        if ($makePrimary) {
+            $bus->photos()->update(['is_primary' => false]);
+        }
+
+        $path = $request->file('photo')->store('bus-photos', 'public');
+
+        BusPhoto::query()->create([
+            'bus_id' => $bus->id,
+            'path' => $path,
+            'is_primary' => $makePrimary,
+            'sort_order' => ((int) $bus->photos()->max('sort_order')) + 1,
+        ]);
+
+        return (new BusResource($bus->refresh()->load(['photos', 'primaryPhoto'])))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function destroyBusPhoto(Bus $bus, BusPhoto $photo): BusResource
+    {
+        $this->ensurePhotoBelongsToBus($bus, $photo);
+
+        $wasPrimary = $photo->is_primary;
+        Storage::disk('public')->delete($photo->path);
+        $photo->delete();
+
+        if ($wasPrimary) {
+            $bus->photos()->orderBy('sort_order')->first()?->update(['is_primary' => true]);
+        }
+
+        return new BusResource($bus->refresh()->load(['photos', 'primaryPhoto']));
+    }
+
+    public function primaryBusPhoto(Bus $bus, BusPhoto $photo): BusResource
+    {
+        $this->ensurePhotoBelongsToBus($bus, $photo);
+
+        $bus->photos()->update(['is_primary' => false]);
+        $photo->update(['is_primary' => true]);
+
+        return new BusResource($bus->refresh()->load(['photos', 'primaryPhoto']));
+    }
+
+    private function ensurePhotoBelongsToBus(Bus $bus, BusPhoto $photo): void
+    {
+        if ($photo->bus_id !== $bus->id) {
+            throw ValidationException::withMessages([
+                'photo' => 'Foto tidak termasuk armada ini.',
+            ]);
+        }
     }
 
     public function settings(): JsonResponse

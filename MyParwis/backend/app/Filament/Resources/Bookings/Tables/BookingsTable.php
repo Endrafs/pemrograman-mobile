@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Bookings\Tables;
 
 use App\Filament\Resources\Bookings\Schemas\BookingInfolist;
 use App\Models\Booking;
-use Filament\Actions\ViewAction;
+use Filament\Tables\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -66,7 +66,7 @@ class BookingsTable
                     ->searchable()
                     ->preload(),
             ])
-            ->recordActions([
+            ->actions([
                 ViewAction::make()
                     ->label('Lihat'),
             ])

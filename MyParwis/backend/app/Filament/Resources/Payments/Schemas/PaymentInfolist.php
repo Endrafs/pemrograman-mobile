@@ -3,16 +3,16 @@
 namespace App\Filament\Resources\Payments\Schemas;
 
 use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
+use Filament\Infolists\Infolist;
 
 class PaymentInfolist
 {
-    public static function configure(Schema $schema): Schema
+    public static function configure(Infolist $infolist): Infolist
     {
-        return $schema
-            ->components([
+        return $infolist
+            ->schema([
                 Section::make('Detail Pembayaran')
                     ->schema([
                         TextEntry::make('booking.code')
@@ -36,7 +36,7 @@ class PaymentInfolist
                         ImageEntry::make('proof_path')
                             ->label('Bukti Transfer')
                             ->disk('public')
-                            ->imageHeight(320)
+                            ->height(320)
                             ->columnSpanFull(),
                     ])
                     ->columns(3),

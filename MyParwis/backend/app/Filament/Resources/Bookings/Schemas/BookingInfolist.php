@@ -6,16 +6,16 @@ use App\Models\Booking;
 use App\Models\Payment;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\Section;
 use Filament\Infolists\Components\TextEntry;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
+use Filament\Infolists\Infolist;
 
 class BookingInfolist
 {
-    public static function configure(Schema $schema): Schema
+    public static function configure(Infolist $infolist): Infolist
     {
-        return $schema
-            ->components([
+        return $infolist
+            ->schema([
                 Section::make('Informasi Pesanan')
                     ->schema([
                         TextEntry::make('code')
@@ -115,7 +115,7 @@ class BookingInfolist
                                 ImageEntry::make('proof_path')
                                     ->label('Bukti Transfer')
                                     ->disk('public')
-                                    ->imageHeight(240)
+                                    ->height(240)
                                     ->columnSpanFull(),
                             ])
                             ->columns(4),

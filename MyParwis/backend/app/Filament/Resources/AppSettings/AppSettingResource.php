@@ -7,20 +7,18 @@ use App\Filament\Resources\AppSettings\Pages\ListAppSettings;
 use App\Filament\Resources\AppSettings\Schemas\AppSettingForm;
 use App\Filament\Resources\AppSettings\Tables\AppSettingsTable;
 use App\Models\AppSetting;
-use BackedEnum;
+use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
+use Illuminate\Database\Eloquent\Model;
 
 class AppSettingResource extends Resource
 {
     protected static ?string $model = AppSetting::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
+    protected static ?string $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
+    protected static ?string $navigationGroup = 'Pengaturan';
 
     protected static ?string $navigationLabel = 'Pengaturan Aplikasi';
 
@@ -28,9 +26,9 @@ class AppSettingResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Pengaturan Aplikasi';
 
-    public static function form(Schema $schema): Schema
+    public static function form(Form $form): Form
     {
-        return AppSettingForm::configure($schema);
+        return AppSettingForm::configure($form);
     }
 
     public static function table(Table $table): Table
@@ -43,7 +41,7 @@ class AppSettingResource extends Resource
         return false;
     }
 
-    public static function canDelete($record): bool
+    public static function canDelete(Model $record): bool
     {
         return false;
     }

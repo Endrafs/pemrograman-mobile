@@ -8,20 +8,17 @@ use App\Filament\Resources\Buses\Pages\ListBuses;
 use App\Filament\Resources\Buses\Schemas\BusForm;
 use App\Filament\Resources\Buses\Tables\BusesTable;
 use App\Models\Bus;
-use BackedEnum;
+use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class BusResource extends Resource
 {
     protected static ?string $model = Bus::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
+    protected static ?string $navigationIcon = 'heroicon-o-truck';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static ?string $navigationGroup = 'Master Data';
 
     protected static ?string $navigationLabel = 'Armada';
 
@@ -29,9 +26,9 @@ class BusResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Armada';
 
-    public static function form(Schema $schema): Schema
+    public static function form(Form $form): Form
     {
-        return BusForm::configure($schema);
+        return BusForm::configure($form);
     }
 
     public static function table(Table $table): Table

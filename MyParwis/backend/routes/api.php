@@ -1,12 +1,13 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BusController;
 use App\Http\Controllers\Api\DestinationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\SettingsController;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,10 @@ Route::get('/health', function () {
 
 Route::get('/settings', [SettingsController::class, 'show']);
 
+// Webhook Midtrans tidak memakai token pengguna. Keaslian permintaan
+// diverifikasi dari signature_key di dalam payload.
+Route::post('/payments/midtrans/notification', [PaymentController::class, 'notification']);
+
 Route::get('/buses', [BusController::class, 'index']);
 Route::get('/buses/{bus}', [BusController::class, 'show']);
 Route::get('/buses/{bus}/availability', [BookingController::class, 'availability']);
@@ -51,9 +56,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/bookings/{booking:code}', [BookingController::class, 'show']);
     Route::post('/bookings/{booking:code}/cancel', [BookingController::class, 'cancel']);
     Route::post('/bookings/{booking:code}/payments', [PaymentController::class, 'store']);
+    Route::post('/bookings/{booking:code}/payments/snap', [PaymentController::class, 'createSnap']);
+    Route::post('/bookings/{booking:code}/payments/{payment}/simulate', [PaymentController::class, 'simulate']);
 
     Route::prefix('admin')
-        ->middleware(\App\Http\Middleware\EnsureUserIsAdmin::class)
+        ->middleware(EnsureUserIsAdmin::class)
         ->group(function (): void {
             Route::get('/dashboard', [AdminController::class, 'dashboard']);
 
@@ -72,6 +79,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('/buses', [AdminController::class, 'storeBus']);
             Route::put('/buses/{bus}', [AdminController::class, 'updateBus']);
             Route::delete('/buses/{bus}', [AdminController::class, 'destroyBus']);
+            Route::post('/buses/{bus}/photos', [AdminController::class, 'storeBusPhoto']);
+            Route::delete('/buses/{bus}/photos/{photo}', [AdminController::class, 'destroyBusPhoto']);
+            Route::post('/buses/{bus}/photos/{photo}/primary', [AdminController::class, 'primaryBusPhoto']);
 
             Route::get('/settings', [AdminController::class, 'settings']);
             Route::put('/settings', [AdminController::class, 'updateSettings']);

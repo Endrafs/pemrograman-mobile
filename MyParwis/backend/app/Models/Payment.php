@@ -21,15 +21,24 @@ class Payment extends Model
 
     public const STATUS_REJECTED = 'rejected';
 
+    public const PROVIDER_MANUAL = 'manual';
+
+    public const PROVIDER_MIDTRANS = 'midtrans';
+
     protected $fillable = [
         'booking_id',
         'type',
         'amount',
+        'provider',
+        'provider_order_id',
+        'snap_token',
+        'snap_redirect_url',
         'proof_path',
         'status',
         'note',
         'verified_by',
         'verified_at',
+        'paid_at',
     ];
 
     protected function casts(): array
@@ -37,6 +46,7 @@ class Payment extends Model
         return [
             'amount' => 'decimal:2',
             'verified_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 
@@ -50,9 +60,16 @@ class Payment extends Model
         return $this->belongsTo(User::class, 'verified_by');
     }
 
-    public function getProofUrlAttribute(): string
+    public function getProofUrlAttribute(): ?string
     {
-        return Storage::disk('public')->url($this->proof_path);
+        return $this->proof_path
+            ? Storage::disk('public')->url($this->proof_path)
+            : null;
+    }
+
+    public function isMidtrans(): bool
+    {
+        return $this->provider === self::PROVIDER_MIDTRANS;
     }
 
     public static function typeLabels(): array

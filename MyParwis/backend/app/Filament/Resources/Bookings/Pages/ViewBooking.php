@@ -8,7 +8,6 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Filament\Support\Icons\Heroicon;
 
 class ViewBooking extends ViewRecord
 {
@@ -19,7 +18,7 @@ class ViewBooking extends ViewRecord
         return [
             Action::make('confirm')
                 ->label('Konfirmasi Pesanan')
-                ->icon(Heroicon::OutlinedCheckCircle)
+                ->icon('heroicon-o-check-circle')
                 ->color('success')
                 ->visible(fn (Booking $record): bool => in_array($record->status, [
                     Booking::STATUS_PENDING,
@@ -43,7 +42,7 @@ class ViewBooking extends ViewRecord
 
             Action::make('on_trip')
                 ->label('Mulai Perjalanan')
-                ->icon(Heroicon::OutlinedPlayCircle)
+                ->icon('heroicon-o-play-circle')
                 ->color('info')
                 ->visible(fn (Booking $record): bool => $record->status === Booking::STATUS_CONFIRMED)
                 ->requiresConfirmation()
@@ -62,7 +61,7 @@ class ViewBooking extends ViewRecord
 
             Action::make('complete')
                 ->label('Selesaikan')
-                ->icon(Heroicon::OutlinedCheckBadge)
+                ->icon('heroicon-o-check-badge')
                 ->color('success')
                 ->visible(fn (Booking $record): bool => $record->status === Booking::STATUS_ON_TRIP)
                 ->requiresConfirmation()
@@ -82,12 +81,12 @@ class ViewBooking extends ViewRecord
 
             Action::make('cancel')
                 ->label('Batalkan')
-                ->icon(Heroicon::OutlinedXCircle)
+                ->icon('heroicon-o-x-circle')
                 ->color('danger')
                 ->visible(fn (Booking $record): bool => $record->canBeCancelled())
                 ->requiresConfirmation()
                 ->modalHeading('Batalkan pesanan ini?')
-                ->schema([
+                ->form([
                     Textarea::make('note')
                         ->label('Alasan pembatalan')
                         ->rows(3)

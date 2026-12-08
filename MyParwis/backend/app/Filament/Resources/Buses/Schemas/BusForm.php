@@ -5,20 +5,20 @@ namespace App\Filament\Resources\Buses\Schemas;
 use App\Models\Bus;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
+use Filament\Forms\Form;
 
 class BusForm
 {
-    public static function configure(Schema $schema): Schema
+    public static function configure(Form $form): Form
     {
-        return $schema
-            ->components([
+        return $form
+            ->schema([
                 Section::make('Informasi Armada')
                     ->schema([
                         TextInput::make('name')
@@ -88,7 +88,22 @@ class BusForm
                             ])
                             ->columns(3)
                             ->collapsible()
-                            ->itemLabel(fn (array $state): ?string => $state['path'] ?? 'Foto baru')
+                            ->itemLabel(function (array $state): ?string {
+                                $path = $state['path'] ?? null;
+
+                                // FileUpload menyimpan nilai sebagai array walau
+                                // hanya satu berkas. Ambil elemen pertama agar
+                                // label repeater selalu berupa string.
+                                if (is_array($path)) {
+                                    $path = reset($path) ?: null;
+                                }
+
+                                if (! is_string($path) || $path === '') {
+                                    return 'Foto baru';
+                                }
+
+                                return basename($path);
+                            })
                             ->addActionLabel('Tambah Foto')
                             ->columnSpanFull(),
                     ]),

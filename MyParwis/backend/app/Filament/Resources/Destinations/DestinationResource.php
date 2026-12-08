@@ -8,20 +8,17 @@ use App\Filament\Resources\Destinations\Pages\ListDestinations;
 use App\Filament\Resources\Destinations\Schemas\DestinationForm;
 use App\Filament\Resources\Destinations\Tables\DestinationsTable;
 use App\Models\Destination;
-use BackedEnum;
+use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class DestinationResource extends Resource
 {
     protected static ?string $model = Destination::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
+    protected static ?string $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Master Data';
+    protected static ?string $navigationGroup = 'Master Data';
 
     protected static ?string $navigationLabel = 'Tujuan';
 
@@ -29,9 +26,9 @@ class DestinationResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Tujuan';
 
-    public static function form(Schema $schema): Schema
+    public static function form(Form $form): Form
     {
-        return DestinationForm::configure($schema);
+        return DestinationForm::configure($form);
     }
 
     public static function table(Table $table): Table

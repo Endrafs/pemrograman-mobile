@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -127,13 +128,107 @@ class BookingService
         ?string $note,
         int $changedBy,
     ): Payment {
+        $amount = $this->paymentAmount($booking, $type);
+
+        return DB::transaction(function () use ($booking, $type, $amount, $proof, $note, $changedBy): Payment {
+            $pending = $this->pendingPayments($booking, $type);
+
+            if ($pending->contains(fn (Payment $payment) => ! $payment->isMidtrans())) {
+                throw ValidationException::withMessages([
+                    'type' => 'Bukti pembayaran ini masih menunggu verifikasi admin.',
+                ]);
+            }
+
+            // Bukti transfer manual menggantikan transaksi online yang belum
+            // dibayar, sehingga pengguna tidak terjebak pada satu metode.
+            $pending->each(fn (Payment $payment) => $payment->update([
+                'status' => Payment::STATUS_REJECTED,
+                'note' => 'Digantikan bukti transfer manual.',
+            ]));
+
+            $path = $proof->store('payment-proofs', 'public');
+
+            $payment = $booking->payments()->create([
+                'type' => $type,
+                'amount' => $amount,
+                'provider' => Payment::PROVIDER_MANUAL,
+                'proof_path' => $path,
+                'status' => Payment::STATUS_UNVERIFIED,
+                'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
+            ]);
+
+            $label = $type === Payment::TYPE_DP ? 'DP' : 'pelunasan';
+            $booking->transitionTo(
+                Booking::STATUS_WAITING_VERIFICATION,
+                'Bukti pembayaran '.$label.' diunggah, menunggu verifikasi admin.',
+                $changedBy,
+            );
+
+            return $payment;
+        });
+    }
+
+    /**
+     * Menyimpan transaksi Midtrans setelah Snap berhasil dibuat.
+     *
+     * @param  array{order_id: string, token: string, redirect_url: string}  $snap
+     */
+    public function startMidtransPayment(
+        Booking $booking,
+        string $type,
+        array $snap,
+        int $changedBy,
+    ): Payment {
+        $amount = $this->paymentAmount($booking, $type);
+
+        return DB::transaction(function () use ($booking, $type, $amount, $snap): Payment {
+            $pending = $this->pendingPayments($booking, $type);
+
+            if ($pending->contains(fn (Payment $payment) => ! $payment->isMidtrans())) {
+                throw ValidationException::withMessages([
+                    'type' => 'Bukti transfer sedang menunggu verifikasi admin. '
+                        .'Tunggu verifikasi atau gunakan pembayaran online setelahnya.',
+                ]);
+            }
+
+            $pending->each(fn (Payment $payment) => $payment->update([
+                'status' => Payment::STATUS_REJECTED,
+                'note' => 'Digantikan transaksi Midtrans baru.',
+            ]));
+
+            return $booking->payments()->create([
+                'type' => $type,
+                'amount' => $amount,
+                'provider' => Payment::PROVIDER_MIDTRANS,
+                'provider_order_id' => $snap['order_id'],
+                'snap_token' => $snap['token'],
+                'snap_redirect_url' => $snap['redirect_url'],
+                'status' => Payment::STATUS_UNVERIFIED,
+                'note' => 'Menunggu pembayaran online Midtrans.',
+            ]);
+        });
+    }
+
+    /**
+     * @return Collection<int, Payment>
+     */
+    private function pendingPayments(Booking $booking, string $type)
+    {
+        return $booking->payments()
+            ->where('type', $type)
+            ->where('status', Payment::STATUS_UNVERIFIED)
+            ->get();
+    }
+
+    private function paymentAmount(Booking $booking, string $type): float
+    {
         if (! in_array($booking->status, [
             Booking::STATUS_PENDING,
             Booking::STATUS_WAITING_VERIFICATION,
             Booking::STATUS_CONFIRMED,
         ], true)) {
             throw ValidationException::withMessages([
-                'type' => 'Pembayaran tidak dapat diunggah untuk status pesanan ini.',
+                'type' => 'Pembayaran tidak dapat dilakukan untuk status pesanan ini.',
             ]);
         }
 
@@ -141,15 +236,6 @@ class BookingService
             ->where('type', Payment::TYPE_DP)
             ->where('status', Payment::STATUS_APPROVED)
             ->exists();
-
-        if ($booking->payments()
-            ->where('type', $type)
-            ->where('status', Payment::STATUS_UNVERIFIED)
-            ->exists()) {
-            throw ValidationException::withMessages([
-                'type' => 'Bukti pembayaran ini masih menunggu verifikasi admin.',
-            ]);
-        }
 
         if ($type === Payment::TYPE_DP && $hasApprovedDp) {
             throw ValidationException::withMessages([
@@ -173,26 +259,7 @@ class BookingService
             ]);
         }
 
-        $path = $proof->store('payment-proofs', 'public');
-
-        return DB::transaction(function () use ($booking, $type, $amount, $path, $note, $changedBy): Payment {
-            $payment = $booking->payments()->create([
-                'type' => $type,
-                'amount' => $amount,
-                'proof_path' => $path,
-                'status' => Payment::STATUS_UNVERIFIED,
-                'note' => $note !== null && trim($note) !== '' ? trim($note) : null,
-            ]);
-
-            $label = $type === Payment::TYPE_DP ? 'DP' : 'pelunasan';
-            $booking->transitionTo(
-                Booking::STATUS_WAITING_VERIFICATION,
-                'Bukti pembayaran '.$label.' diunggah, menunggu verifikasi admin.',
-                $changedBy,
-            );
-
-            return $payment;
-        });
+        return $amount;
     }
 
     public function approvePayment(Payment $payment, User $admin): Payment
