@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
@@ -10,6 +12,8 @@ import '../../core/theme/glassmorphism.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/booking.dart';
 import '../../state/app_state.dart';
+import 'midtrans_simulation_page.dart';
+import 'midtrans_snap_page.dart';
 import 'widgets/booking_status_badge.dart';
 
 class BookingDetailPage extends StatefulWidget {
@@ -29,7 +33,22 @@ class BookingDetailPage extends StatefulWidget {
 class _BookingDetailPageState extends State<BookingDetailPage> {
   Booking? _booking;
   bool _loading = true;
+  bool _processingOnline = false;
   String? _error;
+
+  BookingPayment? get _pendingMidtrans {
+    final booking = _booking;
+    final type = booking?.nextPaymentType;
+    if (booking == null || type == null) {
+      return null;
+    }
+    for (final payment in booking.payments) {
+      if (payment.isMidtrans && payment.isUnverified && payment.type == type) {
+        return payment;
+      }
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -68,8 +87,9 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
         return;
       }
       setState(() {
-        _error =
-            error is ApiException ? error.message : 'Pesanan gagal dimuat.';
+        _error = error is ApiException
+            ? error.message
+            : 'Pesanan gagal dimuat.';
         _loading = false;
       });
     }
@@ -88,26 +108,46 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
       return;
     }
 
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      withData: true,
-    );
+    XFile? picked;
 
-    if (result == null || result.files.isEmpty) {
+    try {
+      picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 72,
+      );
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Galeri tidak dapat dibuka. Periksa izin penyimpanan.');
+      }
       return;
     }
 
-    final file = result.files.first;
-    final bytes = file.bytes;
+    if (picked == null) {
+      return;
+    }
 
-    if (bytes == null) {
-      _showMessage('Gagal membaca berkas gambar. Silakan coba lagi.');
+    final bytes = await picked.readAsBytes();
+
+    if (bytes.isEmpty) {
+      if (mounted) {
+        _showMessage('Gagal membaca berkas gambar. Silakan coba lagi.');
+      }
+      return;
+    }
+
+    if (bytes.length > 8 * 1024 * 1024) {
+      if (mounted) {
+        _showMessage('Ukuran foto masih di atas 8 MB. Pilih foto lain.');
+      }
       return;
     }
 
     if (!mounted) {
       return;
     }
+
+    final fileName = picked.name.isEmpty ? 'bukti-pembayaran.jpg' : picked.name;
 
     final appState = context.read<AppState>();
     final uploaded = await showModalBottomSheet<bool>(
@@ -118,14 +158,14 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (_) => _UploadProofSheet(
-        fileName: file.name,
+        fileName: fileName,
         typeLabel: booking.nextPaymentLabel ?? 'Pembayaran',
         amountLabel: formatCurrency(booking.nextPaymentAmount),
         onSubmit: (note) {
           return appState.bookingService.uploadPaymentProof(
             code: booking.code,
             type: type,
-            fileName: file.name,
+            fileName: fileName,
             bytes: bytes,
             note: note,
           );
@@ -135,10 +175,164 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
 
     if (uploaded == true && mounted) {
       appState.markBookingChanged();
-      _showMessage(
-        'Bukti pembayaran terkirim. Menunggu verifikasi admin.',
-      );
+      _showMessage('Bukti pembayaran terkirim. Menunggu verifikasi admin.');
       await _load(silent: true);
+    }
+  }
+
+  Future<void> _payOnline() async {
+    final booking = _booking;
+    final type = booking?.nextPaymentType;
+    if (booking == null || type == null || _processingOnline) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() => _processingOnline = true);
+
+    final appState = context.read<AppState>();
+    SnapPayment snap;
+
+    try {
+      snap = await appState.bookingService.createSnapPayment(
+        code: booking.code,
+        type: type,
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _processingOnline = false);
+      _showMessage(
+        error is ApiException
+            ? error.message
+            : 'Pembayaran online gagal dimulai. Silakan coba lagi.',
+      );
+      return;
+    }
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() => _processingOnline = false);
+    appState.markBookingChanged();
+
+    if (snap.isSimulation ||
+        snap.redirectUrl == null ||
+        snap.redirectUrl!.isEmpty) {
+      await _openSimulation(snap);
+      return;
+    }
+
+    // Di Android/iOS halaman Snap dibuka langsung di dalam aplikasi. Di web
+    // dan desktop, tautan dibuka di browser karena WebView tidak tersedia.
+    final payment = snap.payment;
+    final supportsInAppWebView =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+
+    if (supportsInAppWebView && payment != null) {
+      final result = await Navigator.of(context).push<Booking>(
+        MaterialPageRoute(
+          builder: (_) => MidtransSnapPage(
+            redirectUrl: snap.redirectUrl!,
+            paymentLabel: booking.nextPaymentLabel ?? 'Pembayaran',
+            onSync: () => appState.bookingService.syncSnapPayment(
+              code: booking.code,
+              paymentId: payment.id,
+            ),
+          ),
+        ),
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      appState.markBookingChanged();
+      await _load(silent: true);
+
+      if (!mounted) {
+        return;
+      }
+
+      if (result == null) {
+        _showMessage(
+          'Pembayaran belum selesai. Transaksi tersimpan dan bisa dilanjutkan nanti.',
+        );
+      } else if (result.status == 'pending' || result.status == 'cancelled') {
+        _showMessage('Status pembayaran: ${result.statusLabel}.');
+      } else {
+        _showMessage('Pembayaran berhasil dikonfirmasi.');
+      }
+      return;
+    }
+
+    final uri = Uri.tryParse(snap.redirectUrl!);
+    if (uri == null) {
+      _showMessage('Tautan pembayaran Midtrans tidak valid.');
+      return;
+    }
+
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!mounted) {
+      return;
+    }
+
+    if (!opened) {
+      _showMessage('Tautan pembayaran tidak dapat dibuka di browser.');
+      return;
+    }
+
+    _showMessage(
+      'Selesaikan pembayaran di browser, lalu tekan muat ulang pada halaman ini.',
+    );
+    await _load(silent: true);
+  }
+
+  Future<void> _openSimulation(SnapPayment snap) async {
+    final booking = _booking;
+    final payment = snap.payment;
+
+    if (booking == null) {
+      return;
+    }
+
+    if (payment == null || snap.simulation == null) {
+      _showMessage('Detail simulasi Midtrans tidak tersedia.');
+      return;
+    }
+
+    final appState = context.read<AppState>();
+    final paid = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => MidtransSimulationPage(
+          snap: snap,
+          bookingCode: booking.code,
+          paymentLabel: booking.nextPaymentLabel ?? 'Pembayaran',
+          onSimulate: (paymentId, method) async {
+            await appState.bookingService.simulateSnapPayment(
+              code: booking.code,
+              paymentId: paymentId,
+              method: method,
+            );
+          },
+        ),
+      ),
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (paid == true) {
+      appState.markBookingChanged();
+      await _load(silent: true);
+      if (mounted) {
+        _showMessage('Pembayaran Midtrans simulasi berhasil.');
+      }
     }
   }
 
@@ -156,7 +350,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
           'Batalkan pesanan?',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        content: const Text(
+        content: Text(
           'Pesanan yang dibatalkan tidak dapat dikembalikan. Anda perlu membuat pesanan baru untuk tanggal tersebut.',
           style: TextStyle(color: AppColors.muted, height: 1.5),
         ),
@@ -240,10 +434,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
           ),
         ],
       ),
-      body: AuroraBackground(
-        accent: accent,
-        child: _buildBody(booking),
-      ),
+      body: AuroraBackground(accent: accent, child: _buildBody(booking)),
       bottomNavigationBar: booking?.nextPaymentType == null
           ? null
           : _buildUploadBar(context, booking!),
@@ -262,16 +453,12 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.cloud_off_rounded,
-                size: 44,
-                color: AppColors.muted,
-              ),
+              Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.muted),
               const SizedBox(height: 14),
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -333,7 +520,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
             ],
           ),
           if (booking.isFullyPaid)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 14),
               child: _Banner(
                 icon: Icons.verified_rounded,
@@ -345,6 +532,9 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
             const SizedBox(height: 18),
             _PaymentInstructionsCard(
               booking: booking,
+              pendingMidtrans: _pendingMidtrans,
+              processingOnline: _processingOnline,
+              onPayOnline: _payOnline,
               onCopy: (value) {
                 Clipboard.setData(ClipboardData(text: value));
                 _showMessage('Nomor rekening disalin.');
@@ -355,20 +545,20 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
           _SectionCard(
             title: 'Riwayat Pembayaran',
             children: booking.payments.isEmpty
-                ? const [
+                ? [
                     Text(
                       'Belum ada bukti pembayaran yang diunggah.',
                       style: TextStyle(color: AppColors.muted, fontSize: 12.5),
                     ),
                   ]
                 : booking.payments
-                    .map(
-                      (payment) => _PaymentRow(
-                        payment: payment,
-                        onOpenProof: _showProof,
-                      ),
-                    )
-                    .toList(),
+                      .map(
+                        (payment) => _PaymentRow(
+                          payment: payment,
+                          onOpenProof: _showProof,
+                        ),
+                      )
+                      .toList(),
           ),
           const SizedBox(height: 18),
           _SectionCard(
@@ -463,7 +653,7 @@ class _StatusHeader extends StatelessWidget {
               Expanded(
                 child: Text(
                   booking.code,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -482,7 +672,7 @@ class _StatusHeader extends StatelessWidget {
             children: [
               Text(
                 formatCurrency(booking.totalPrice),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
@@ -492,10 +682,7 @@ class _StatusHeader extends StatelessWidget {
               const Spacer(),
               Text(
                 '${booking.days} hari • ${formatShortDate(booking.startDate)}',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 11.5,
-                ),
+                style: TextStyle(color: AppColors.muted, fontSize: 11.5),
               ),
             ],
           ),
@@ -529,11 +716,12 @@ class _TripCard extends StatelessWidget {
                 child: SizedBox(
                   width: 86,
                   height: 68,
-                  child: (bus?.primaryPhotoUrl == null ||
+                  child:
+                      (bus?.primaryPhotoUrl == null ||
                           bus!.primaryPhotoUrl!.isEmpty)
                       ? Container(
                           color: AppColors.cardAlt,
-                          child: const Icon(
+                          child: Icon(
                             Icons.directions_bus_filled_rounded,
                             color: AppColors.muted,
                           ),
@@ -551,7 +739,7 @@ class _TripCard extends StatelessWidget {
                   children: [
                     Text(
                       bus?.name ?? 'Armada',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -560,15 +748,12 @@ class _TripCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       booking.destination?.name ?? 'Tanpa tujuan tambahan',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11.5,
-                      ),
+                      style: TextStyle(color: AppColors.muted, fontSize: 11.5),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '${formatLongDate(booking.startDate)} — ${formatLongDate(booking.endDate)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -583,10 +768,7 @@ class _TripCard extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(),
           ),
-          _InfoRow(
-            label: 'Titik jemput',
-            value: booking.pickupPoint,
-          ),
+          _InfoRow(label: 'Titik jemput', value: booking.pickupPoint),
           if (booking.notes != null && booking.notes!.isNotEmpty) ...[
             const SizedBox(height: 8),
             _InfoRow(label: 'Catatan', value: booking.notes!),
@@ -600,10 +782,16 @@ class _TripCard extends StatelessWidget {
 class _PaymentInstructionsCard extends StatelessWidget {
   const _PaymentInstructionsCard({
     required this.booking,
+    required this.pendingMidtrans,
+    required this.processingOnline,
+    required this.onPayOnline,
     required this.onCopy,
   });
 
   final Booking booking;
+  final BookingPayment? pendingMidtrans;
+  final bool processingOnline;
+  final VoidCallback onPayOnline;
   final ValueChanged<String> onCopy;
 
   @override
@@ -630,7 +818,7 @@ class _PaymentInstructionsCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Instruksi Pembayaran $label',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -649,10 +837,7 @@ class _PaymentInstructionsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _InstructionRow(
-            label: 'Bank',
-            value: instructions.bank.name ?? '-',
-          ),
+          _InstructionRow(label: 'Bank', value: instructions.bank.name ?? '-'),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -666,7 +851,7 @@ class _PaymentInstructionsCard extends StatelessWidget {
                 IconButton(
                   tooltip: 'Salin nomor rekening',
                   onPressed: () => onCopy(accountNumber),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.copy_rounded,
                     size: 16,
                     color: AppColors.muted,
@@ -684,11 +869,77 @@ class _PaymentInstructionsCard extends StatelessWidget {
             booking.nextPaymentType == 'dp'
                 ? 'Transfer sesuai nominal DP, lalu unggah bukti transfer. Pesanan diproses setelah admin memverifikasi.'
                 : 'Transfer sisa pelunasan, lalu unggah bukti transfer. Pastikan pesanan sudah dikonfirmasi admin.',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.muted,
               fontSize: 11.5,
               height: 1.5,
             ),
+          ),
+          if (pendingMidtrans != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: accent.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: accent.withOpacity(0.28)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.schedule_rounded, size: 16, color: accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Transaksi online ${pendingMidtrans!.amountLabel} sedang '
+                      'menunggu pembayaran. Lanjutkan transaksi atau unggah '
+                      'bukti transfer manual.',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: processingOnline ? null : onPayOnline,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: accent,
+                side: BorderSide(color: accent.withOpacity(0.55)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: processingOnline
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.credit_card_rounded, size: 19),
+              label: Text(
+                pendingMidtrans == null
+                    ? 'Bayar Online • Midtrans Sandbox'
+                    : 'Lanjutkan Pembayaran Online',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pembayaran otomatis terverifikasi setelah Midtrans mengirim notifikasi.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted, fontSize: 10),
           ),
         ],
       ),
@@ -707,14 +958,11 @@ class _InstructionRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.muted, fontSize: 10.5),
-        ),
+        Text(label, style: TextStyle(color: AppColors.muted, fontSize: 10.5)),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.text,
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -751,7 +999,7 @@ class _PaymentRow extends StatelessWidget {
                     fit: BoxFit.cover,
                     errorWidget: (context, value, error) => Container(
                       color: AppColors.cardAlt,
-                      child: const Icon(
+                      child: Icon(
                         Icons.broken_image_outlined,
                         size: 20,
                         color: AppColors.muted,
@@ -769,10 +1017,14 @@ class _PaymentRow extends StatelessWidget {
                 color: AppColors.cardAlt,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.receipt_long_outlined,
+              child: Icon(
+                payment.isMidtrans
+                    ? Icons.credit_card_rounded
+                    : Icons.receipt_long_outlined,
                 size: 20,
-                color: AppColors.muted,
+                color: payment.isMidtrans
+                    ? Theme.of(context).colorScheme.primary
+                    : AppColors.muted,
               ),
             ),
           const SizedBox(width: 12),
@@ -785,7 +1037,7 @@ class _PaymentRow extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '${payment.typeLabel} • ${payment.amountLabel}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -799,11 +1051,24 @@ class _PaymentRow extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 3),
+                Text(
+                  payment.isMidtrans
+                      ? 'Midtrans • ${payment.statusLabel}'
+                      : 'Transfer manual',
+                  style: TextStyle(
+                    color: payment.isMidtrans
+                        ? Theme.of(context).colorScheme.primary
+                        : AppColors.muted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 if (payment.note != null && payment.note!.isNotEmpty) ...[
                   const SizedBox(height: 3),
                   Text(
                     payment.note!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 11,
                       height: 1.4,
@@ -814,10 +1079,7 @@ class _PaymentRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     formatShortDate(payment.createdAt!),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 10.5,
-                    ),
+                    style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                   ),
                 ],
               ],
@@ -852,10 +1114,7 @@ class _TimelineRow extends StatelessWidget {
                 color: color,
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(
-                    color: color.withOpacity(0.4),
-                    blurRadius: 6,
-                  ),
+                  BoxShadow(color: color.withOpacity(0.4), blurRadius: 6),
                 ],
               ),
             ),
@@ -867,7 +1126,7 @@ class _TimelineRow extends StatelessWidget {
               children: [
                 Text(
                   history.statusLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -877,7 +1136,7 @@ class _TimelineRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     history.note!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 11,
                       height: 1.45,
@@ -888,10 +1147,7 @@ class _TimelineRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     formatShortDate(history.createdAt!),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 10.5,
-                    ),
+                    style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                   ),
                 ],
               ],
@@ -922,7 +1178,7 @@ class _SectionCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
@@ -958,10 +1214,7 @@ class _InfoRow extends StatelessWidget {
             width: 118,
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: 11.5,
-              ),
+              style: TextStyle(color: AppColors.muted, fontSize: 11.5),
             ),
           ),
           Expanded(
@@ -982,11 +1235,7 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({
-    required this.icon,
-    required this.color,
-    required this.text,
-  });
+  const _Banner({required this.icon, required this.color, required this.text});
 
   final IconData icon;
   final Color color;
@@ -1065,8 +1314,9 @@ class _UploadProofSheetState extends State<_UploadProofSheet> {
       if (mounted) {
         setState(() {
           _submitting = false;
-          _error =
-              error is ApiException ? error.message : 'Bukti gagal diunggah.';
+          _error = error is ApiException
+              ? error.message
+              : 'Bukti gagal diunggah.';
         });
       }
     }
@@ -1100,7 +1350,7 @@ class _UploadProofSheetState extends State<_UploadProofSheet> {
           const SizedBox(height: 20),
           Text(
             'Unggah Bukti ${widget.typeLabel}',
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 17,
               fontWeight: FontWeight.w700,
@@ -1132,10 +1382,7 @@ class _UploadProofSheetState extends State<_UploadProofSheet> {
                     widget.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.text, fontSize: 12),
                   ),
                 ),
               ],
@@ -1156,7 +1403,7 @@ class _UploadProofSheetState extends State<_UploadProofSheet> {
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.danger,
                 fontSize: 11.5,
                 height: 1.4,

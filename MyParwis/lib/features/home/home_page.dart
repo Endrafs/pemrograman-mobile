@@ -13,11 +13,7 @@ import '../buses/bus_list_page.dart';
 import '../buses/widgets/bus_card.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({
-    super.key,
-    this.onOpenBuses,
-    this.onOpenProfile,
-  });
+  const HomePage({super.key, this.onOpenBuses, this.onOpenProfile});
 
   final VoidCallback? onOpenBuses;
   final VoidCallback? onOpenProfile;
@@ -67,8 +63,9 @@ class _HomePageState extends State<HomePage> {
         return;
       }
       setState(() {
-        _busError =
-            error is ApiException ? error.message : 'Armada gagal dimuat.';
+        _busError = error is ApiException
+            ? error.message
+            : 'Armada gagal dimuat.';
       });
     } finally {
       if (mounted) {
@@ -94,21 +91,18 @@ class _HomePageState extends State<HomePage> {
       widget.onOpenBuses!();
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const BusListPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const BusListPage()));
   }
 
   void _openSearch() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const BusListPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const BusListPage()));
   }
 
   void _openDetail(Bus bus) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => BusDetailPage(bus: bus)),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => BusDetailPage(bus: bus)));
   }
 
   void _showDestination(Destination destination) {
@@ -155,7 +149,7 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       Text(
                         destination.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -164,10 +158,7 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 2),
                       Text(
                         'Biaya tambahan ${destination.additionalPriceLabel}',
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -175,7 +166,7 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Biaya tujuan akan ditambahkan ke total sewa armada saat Anda membuat pesanan.',
               style: TextStyle(
                 color: AppColors.muted,
@@ -229,13 +220,10 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 26),
                 Text(
                   'Halo, ${user?.firstName ?? 'Sahabat'}',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Mau liburan ke mana hari ini?',
                   style: TextStyle(
                     color: AppColors.text,
@@ -248,15 +236,12 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 18),
                 _SearchBar(onTap: _openSearch),
                 const SizedBox(height: 22),
-                _HeroCard(
-                  settings: settings,
-                  onExplore: _openBuses,
-                ),
+                _HeroCard(settings: settings, onExplore: _openBuses),
                 if (_destinations.isNotEmpty) ...[
                   const SizedBox(height: 28),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Tujuan populer',
                           style: TextStyle(
@@ -268,10 +253,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       Text(
                         '${_destinations.length} tujuan',
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: AppColors.muted, fontSize: 11),
                       ),
                     ],
                   ),
@@ -296,7 +278,7 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 28),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Armada pilihan',
                         style: TextStyle(
@@ -349,10 +331,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (_busError != null) {
-      return _InlineError(
-        message: _busError!,
-        onRetry: _load,
-      );
+      return _InlineError(message: _busError!, onRetry: _load);
     }
 
     if (_buses.isEmpty) {
@@ -406,14 +385,14 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 settings.companyName,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                 ),
               ),
-              const Text(
+              Text(
                 'Bus pariwisata terpercaya',
                 style: TextStyle(color: AppColors.muted, fontSize: 10.5),
               ),
@@ -464,9 +443,9 @@ class _SearchBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         child: Row(
           children: [
-            const Icon(Icons.search_rounded, size: 20, color: AppColors.muted),
+            Icon(Icons.search_rounded, size: 20, color: AppColors.muted),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Cari armada',
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
@@ -670,7 +649,7 @@ class _DestinationCard extends StatelessWidget {
               destination.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.text,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -681,10 +660,7 @@ class _DestinationCard extends StatelessWidget {
               destination.additionalPriceLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: 9.5,
-              ),
+              style: TextStyle(color: AppColors.muted, fontSize: 9.5),
             ),
           ],
         ),
@@ -710,12 +686,12 @@ class _InlineError extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded, color: AppColors.muted),
+          Icon(Icons.info_outline_rounded, color: AppColors.muted),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.muted,
                 fontSize: 12.5,
                 height: 1.45,
@@ -723,10 +699,7 @@ class _InlineError extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('Coba'),
-            ),
+            TextButton(onPressed: onRetry, child: const Text('Coba')),
         ],
       ),
     );

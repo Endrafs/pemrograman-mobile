@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
+import '../../shared/widgets/appearance_sheet.dart';
 import '../../shared/widgets/brand_mark.dart';
 import '../../state/app_state.dart';
 
@@ -76,7 +77,7 @@ class ProfilePage extends StatelessWidget {
                       children: [
                         Text(
                           user.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.text,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -86,7 +87,7 @@ class ProfilePage extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           user.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 12,
                           ),
@@ -141,17 +142,17 @@ class ProfilePage extends StatelessWidget {
               children: [
                 _MenuRow(
                   icon: Icons.palette_outlined,
-                  title: 'Warna aksen',
-                  subtitle: settings.accentHex.toUpperCase(),
+                  title: 'Tema & warna',
+                  subtitle:
+                      '${themeModeLabel(state.themeMode)} • ${state.accentHex}',
+                  onTap: () => showAppearanceSheet(context),
                   trailing: Container(
                     width: 22,
                     height: 22,
                     decoration: BoxDecoration(
                       color: accent,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.25),
-                      ),
+                      border: Border.all(color: Colors.white.withOpacity(0.25)),
                     ),
                   ),
                 ),
@@ -206,7 +207,7 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Center(
+            Center(
               child: Text(
                 'MyParwis • Bus pariwisata',
                 style: TextStyle(color: AppColors.muted, fontSize: 10.5),
@@ -245,7 +246,7 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            const Text(
+            Text(
               'Hubungi MyParwis',
               style: TextStyle(
                 color: AppColors.text,
@@ -264,8 +265,9 @@ class ProfilePage extends StatelessWidget {
             _InfoRow(
               icon: Icons.camera_alt_outlined,
               label: 'Instagram',
-              value:
-                  settings.instagram == null ? '-' : '@${settings.instagram}',
+              value: settings.instagram == null
+                  ? '-'
+                  : '@${settings.instagram}',
               valueColor: accent,
             ),
             const _PanelDivider(),
@@ -301,11 +303,7 @@ class ProfilePage extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           settings.description,
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: 12.5,
-            height: 1.6,
-          ),
+          style: TextStyle(color: AppColors.muted, fontSize: 12.5, height: 1.6),
         ),
       ],
     );
@@ -318,14 +316,12 @@ class ProfilePage extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-        ),
-        title: const Text(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
           'Keluar dari akun?',
           style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
         ),
-        content: const Text(
+        content: Text(
           'Anda perlu masuk kembali untuk melihat riwayat pesanan.',
           style: TextStyle(color: AppColors.muted, height: 1.5),
         ),
@@ -361,7 +357,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppColors.text,
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
@@ -421,7 +417,7 @@ class _InfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
             ),
           ),
           const SizedBox(width: 12),
@@ -474,7 +470,7 @@ class _MenuRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -483,10 +479,7 @@ class _MenuRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: AppColors.muted, fontSize: 11),
                   ),
                 ],
               ),
@@ -494,7 +487,7 @@ class _MenuRow extends StatelessWidget {
             if (trailing != null) trailing!,
             if (onTap != null) ...[
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
                 color: AppColors.muted,

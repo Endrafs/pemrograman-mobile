@@ -138,7 +138,7 @@ class AdminSectionTitle extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
@@ -149,10 +149,7 @@ class AdminSectionTitle extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   caption!,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                 ),
               ],
             ],
@@ -249,7 +246,7 @@ class AdminStatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted, fontSize: 10.5),
+            style: TextStyle(color: AppColors.muted, fontSize: 10.5),
           ),
           const SizedBox(height: 3),
           Row(
@@ -275,7 +272,7 @@ class AdminStatCard extends StatelessWidget {
                     key: ValueKey<String>(value),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
@@ -291,7 +288,7 @@ class AdminStatCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 2),
                   child: Text(
                     unit!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
@@ -366,7 +363,7 @@ class _AdminQuickActionState extends State<AdminQuickAction> {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 9,
                   height: 1.25,
@@ -475,8 +472,10 @@ class AdminSegmentedBar extends StatelessWidget {
               inactive,
             ].where((count) => count > 0).length;
             final gaps = (visible - 1) * 3.0;
-            final usable =
-                (constraints.maxWidth - gaps).clamp(0.0, double.infinity);
+            final usable = (constraints.maxWidth - gaps).clamp(
+              0.0,
+              double.infinity,
+            );
 
             return Row(
               children: [
@@ -488,7 +487,9 @@ class AdminSegmentedBar extends StatelessWidget {
                 ),
                 _gap(maintenance, inactive),
                 _segment(
-                    usable * inactive / total * progress, AppColors.danger),
+                  usable * inactive / total * progress,
+                  AppColors.danger,
+                ),
               ],
             );
           },
@@ -520,11 +521,7 @@ class AdminSegmentedBar extends StatelessWidget {
 }
 
 class AdminStatusPill extends StatelessWidget {
-  const AdminStatusPill({
-    super.key,
-    required this.status,
-    required this.label,
-  });
+  const AdminStatusPill({super.key, required this.status, required this.label});
 
   final String status;
   final String label;
@@ -603,9 +600,7 @@ class AdminFilterBar extends StatelessWidget {
             ),
             selectedColor: accent,
             backgroundColor: AppColors.card,
-            side: BorderSide(
-              color: isSelected ? accent : AppColors.border,
-            ),
+            side: BorderSide(color: isSelected ? accent : AppColors.border),
             showCheckmark: false,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
@@ -663,16 +658,15 @@ class AdminSearchField extends StatelessWidget {
                       onPressed: onClear,
                       icon: const Icon(Icons.close_rounded, size: 17),
                     ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 11,
+              ),
               isDense: true,
             ),
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          trailing!,
-        ],
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
       ],
     );
   }
@@ -701,7 +695,7 @@ class AdminEmptyPanel extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -711,7 +705,7 @@ class AdminEmptyPanel extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+            style: TextStyle(color: AppColors.muted, fontSize: 11.5),
           ),
         ],
       ),
@@ -737,13 +731,12 @@ class AdminErrorPanel extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded,
-                size: 42, color: AppColors.muted),
+            Icon(Icons.cloud_off_rounded, size: 42, color: AppColors.muted),
             const SizedBox(height: 14),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
             ),
             const SizedBox(height: 16),
             FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
@@ -783,7 +776,7 @@ class AdminInfoRow extends StatelessWidget {
             width: 108,
             child: Text(
               label,
-              style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+              style: TextStyle(color: AppColors.muted, fontSize: 11.5),
             ),
           ),
           Expanded(
@@ -831,7 +824,7 @@ Future<bool> confirmAdminAction(
       title: Text(title),
       content: Text(
         message,
-        style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        style: TextStyle(color: AppColors.muted, fontSize: 13),
       ),
       actions: [
         TextButton(

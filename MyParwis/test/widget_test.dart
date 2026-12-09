@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:myparwis/app.dart';
 import 'package:myparwis/core/config/app_config.dart';
 import 'package:myparwis/core/network/api_client.dart';
@@ -150,6 +153,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Contoh: http://192.168.0.9:8000/api'), findsOneWidget);
+  });
+
+  testWidgets('connection test reports a healthy server without errors',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    AppConfig.setRuntimeBaseUrl(null);
+    addTearDown(() => AppConfig.setRuntimeBaseUrl(null));
+
+    final client = MockClient((request) async {
+      expect(request.url.path, endsWith('/health'));
+      return http.Response(
+        jsonEncode({'status': 'ok', 'database': 'connected'}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+
+    final state = AppState(client: ApiClient(client: client))
+      ..isBootstrapping = false;
+
+    await tester.pumpWidget(MyParwisApp(initialState: state));
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(const Key('login_check_connection'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Server MyParwis terhubung'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('admin stat cards fit inside a narrow dashboard row',

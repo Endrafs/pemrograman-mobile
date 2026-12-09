@@ -18,8 +18,9 @@ String formatCompactCurrency(num value) {
   final sign = value < 0 ? '-' : '';
 
   if (amount >= 1000000000) {
-    final text =
-        (amount / 1000000000).toStringAsFixed(amount >= 10000000000 ? 0 : 1);
+    final text = (amount / 1000000000).toStringAsFixed(
+      amount >= 10000000000 ? 0 : 1,
+    );
     return '${sign}Rp ${text.replaceAll('.', ',')} M';
   }
   if (amount >= 1000000) {

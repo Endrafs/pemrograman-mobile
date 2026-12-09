@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/network/api_exception.dart';
@@ -200,7 +201,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Kelola Armada',
                       style: TextStyle(
                         color: AppColors.text,
@@ -212,10 +213,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
                     const SizedBox(height: 3),
                     Text(
                       '${_buses.length} unit terdaftar',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 10.5,
-                      ),
+                      style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                     ),
                   ],
                 ),
@@ -268,7 +266,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(color: AppColors.border),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.tune_rounded,
                   size: 19,
                   color: AppColors.muted,
@@ -281,7 +279,9 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
             filters: [
               AdminFilter(label: 'Semua (${_count('all')})', value: 'all'),
               AdminFilter(
-                  label: 'Aktif (${_count('active')})', value: 'active'),
+                label: 'Aktif (${_count('active')})',
+                value: 'active',
+              ),
               AdminFilter(
                 label: 'Perawatan (${_count('maintenance')})',
                 value: 'maintenance',
@@ -299,25 +299,24 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
             const AdminEmptyPanel(
               icon: Icons.directions_bus_outlined,
               title: 'Tidak ada armada',
-              message:
-                  'Belum ada armada yang cocok dengan pencarian atau filter ini.',
+              message: 'Belum ada armada yang cocok dengan pencarian atau filter ini.',
             )
           else
             ...visible.asMap().entries.map(
-                  (entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: AdminReveal(
-                      delay: (entry.key * 45).clamp(0, 270),
-                      offset: 10,
-                      child: _AdminBusCard(
-                        bus: entry.value,
-                        accent: accent,
-                        onEdit: () => _openForm(entry.value),
-                        onDelete: () => _delete(entry.value),
-                      ),
-                    ),
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: AdminReveal(
+                  delay: (entry.key * 45).clamp(0, 270),
+                  offset: 10,
+                  child: _AdminBusCard(
+                    bus: entry.value,
+                    accent: accent,
+                    onEdit: () => _openForm(entry.value),
+                    onDelete: () => _delete(entry.value),
                   ),
                 ),
+              ),
+            ),
         ],
       ),
     );
@@ -355,7 +354,7 @@ class _AdminBusCard extends StatelessWidget {
               child: (photo == null || photo.isEmpty)
                   ? Container(
                       color: AppColors.cardAlt,
-                      child: const Icon(
+                      child: Icon(
                         Icons.directions_bus_filled_rounded,
                         color: AppColors.muted,
                         size: 24,
@@ -376,7 +375,7 @@ class _AdminBusCard extends StatelessWidget {
                       ),
                       errorWidget: (context, url, error) => Container(
                         color: AppColors.cardAlt,
-                        child: const Icon(
+                        child: Icon(
                           Icons.broken_image_outlined,
                           color: AppColors.muted,
                         ),
@@ -396,7 +395,7 @@ class _AdminBusCard extends StatelessWidget {
                         bus.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -406,7 +405,8 @@ class _AdminBusCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     AdminStatusPill(
                       status: bus.status,
-                      label: bus.statusLabel ??
+                      label:
+                          bus.statusLabel ??
                           (bus.status == 'active' ? 'Aktif' : bus.status),
                     ),
                   ],
@@ -419,10 +419,7 @@ class _AdminBusCard extends StatelessWidget {
                   ].join(' • '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -534,14 +531,19 @@ class _AdminBusFormState extends State<AdminBusForm> {
 
   late String _category;
   late String _status;
+  final List<BusPhoto> _photos = [];
+  final List<_PendingBusPhoto> _pendingPhotos = [];
+  int? _savedBusId;
   bool _saving = false;
+  bool _photoBusy = false;
 
-  bool get _isEditing => widget.bus != null;
+  bool get _isEditing => widget.bus != null || _savedBusId != null;
 
   @override
   void initState() {
     super.initState();
     final bus = widget.bus;
+    _photos.addAll(bus?.photos ?? const []);
     _nameController = TextEditingController(text: bus?.name ?? '');
     _plateController = TextEditingController(text: bus?.plateNumber ?? '');
     _capacityController = TextEditingController(
@@ -556,10 +558,12 @@ class _AdminBusFormState extends State<AdminBusForm> {
     _facilitiesController = TextEditingController(
       text: bus?.facilities.join(', ') ?? '',
     );
-    _descriptionController =
-        TextEditingController(text: bus?.description ?? '');
-    _category =
-        _categories.containsKey(bus?.category) ? bus!.category : 'big_bus';
+    _descriptionController = TextEditingController(
+      text: bus?.description ?? '',
+    );
+    _category = _categories.containsKey(bus?.category)
+        ? bus!.category
+        : 'big_bus';
     _status = _statuses.containsKey(bus?.status) ? bus!.status : 'active';
   }
 
@@ -606,14 +610,51 @@ class _AdminBusFormState extends State<AdminBusForm> {
 
     try {
       final service = context.read<AppState>().adminService;
+      Bus saved;
+
       if (_isEditing) {
-        await service.updateBus(widget.bus!.id, payload);
+        saved = await service.updateBus(
+          widget.bus?.id ?? _savedBusId!,
+          payload,
+        );
       } else {
-        await service.createBus(payload);
+        saved = await service.createBus(payload);
+        _savedBusId = saved.id;
       }
+
+      var photoFailed = false;
+
+      for (final pending in List<_PendingBusPhoto>.from(_pendingPhotos)) {
+        try {
+          final updated = await service.uploadBusPhoto(
+            saved.id,
+            fileName: pending.name,
+            bytes: pending.bytes,
+            isPrimary: _photos.isEmpty,
+          );
+          _pendingPhotos.remove(pending);
+          _photos
+            ..clear()
+            ..addAll(updated.photos);
+        } catch (_) {
+          photoFailed = true;
+        }
+      }
+
       if (!mounted) {
         return;
       }
+
+      if (photoFailed) {
+        setState(() => _saving = false);
+        showAdminMessage(
+          context,
+          'Armada tersimpan, tetapi sebagian foto gagal diunggah. Coba lagi.',
+          isError: true,
+        );
+        return;
+      }
+
       showAdminMessage(
         context,
         _isEditing
@@ -634,8 +675,214 @@ class _AdminBusFormState extends State<AdminBusForm> {
     }
   }
 
+  Future<void> _pickBusPhotos() async {
+    if (_photoBusy) {
+      return;
+    }
+
+    setState(() => _photoBusy = true);
+
+    try {
+      final picked = await ImagePicker().pickMultiImage(
+        maxWidth: 1600,
+        imageQuality: 80,
+      );
+
+      if (picked.isEmpty) {
+        return;
+      }
+
+      for (final file in picked) {
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty) {
+          continue;
+        }
+        if (bytes.length > 8 * 1024 * 1024) {
+          if (mounted) {
+            showAdminMessage(
+              context,
+              '${file.name} lebih dari 8 MB dan dilewati.',
+              isError: true,
+            );
+          }
+          continue;
+        }
+        _pendingPhotos.add(
+          _PendingBusPhoto(
+            name: file.name.isEmpty ? 'foto-bus.jpg' : file.name,
+            bytes: bytes,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        showAdminMessage(
+          context,
+          'Galeri tidak dapat dibuka. Periksa izin penyimpanan.',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _photoBusy = false);
+      }
+    }
+  }
+
+  Future<void> _removeExistingPhoto(BusPhoto photo) async {
+    final busId = widget.bus?.id ?? _savedBusId;
+    if (busId == null || _photoBusy) {
+      return;
+    }
+
+    final ok = await confirmAdminAction(
+      context,
+      title: 'Hapus foto bus',
+      message: 'Foto ini akan dihapus dari armada.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+    );
+    if (!ok || !mounted) {
+      return;
+    }
+
+    setState(() => _photoBusy = true);
+
+    try {
+      final updated = await context
+          .read<AppState>()
+          .adminService
+          .deleteBusPhoto(busId, photo.id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _photos
+          ..clear()
+          ..addAll(updated.photos);
+      });
+      showAdminMessage(context, 'Foto bus berhasil dihapus.');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showAdminMessage(
+        context,
+        error is ApiException ? error.message : 'Foto bus gagal dihapus.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _photoBusy = false);
+      }
+    }
+  }
+
+  Widget _buildPhotoSection(Color accent) {
+    final total = _photos.length + _pendingPhotos.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Foto Bus',
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '$total foto',
+              style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (total == 0)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            decoration: BoxDecoration(
+              color: AppColors.cardAlt,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.photo_library_outlined,
+                  color: AppColors.muted,
+                  size: 26,
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Belum ada foto bus.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+                ),
+              ],
+            ),
+          )
+        else
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final photo in _photos)
+                _BusPhotoTile(
+                  url: photo.url,
+                  isPrimary: photo.isPrimary,
+                  onRemove: () => _removeExistingPhoto(photo),
+                ),
+              for (var index = 0; index < _pendingPhotos.length; index++)
+                _BusPhotoTile(
+                  bytes: _pendingPhotos[index].bytes,
+                  isPending: true,
+                  onRemove: () {
+                    setState(() => _pendingPhotos.removeAt(index));
+                  },
+                ),
+            ],
+          ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _photoBusy ? null : _pickBusPhotos,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            side: BorderSide(color: accent.withOpacity(0.5)),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: _photoBusy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.add_a_photo_outlined, size: 18),
+          label: const Text(
+            'Tambahkan Foto Bus',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'Foto pertama otomatis menjadi foto utama. Format JPG/PNG/WEBP, maksimal 8 MB.',
+          style: TextStyle(color: AppColors.muted, fontSize: 10),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+
     return FractionallySizedBox(
       heightFactor: 0.95,
       child: Column(
@@ -647,7 +894,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
                 Expanded(
                   child: Text(
                     _isEditing ? 'Edit armada' : 'Tambah armada',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -765,9 +1012,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
                             prefixIcon: Icon(Icons.people_alt_outlined),
                           ),
                           validator: (value) {
-                            final capacity = int.tryParse(
-                              (value ?? '').trim(),
-                            );
+                            final capacity = int.tryParse((value ?? '').trim());
                             if (capacity == null || capacity < 1) {
                               return 'Isi kapasitas.';
                             }
@@ -820,7 +1065,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Pisahkan fasilitas dengan tanda koma.',
                     style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                   ),
@@ -835,6 +1080,8 @@ class _AdminBusFormState extends State<AdminBusForm> {
                     ),
                   ),
                   const SizedBox(height: 20),
+                  _buildPhotoSection(accent),
+                  const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _saving ? null : _save,
                     child: _saving
@@ -847,9 +1094,104 @@ class _AdminBusFormState extends State<AdminBusForm> {
                             ),
                           )
                         : Text(
-                            _isEditing ? 'Simpan perubahan' : 'Tambah armada'),
+                            _isEditing ? 'Simpan perubahan' : 'Tambah armada',
+                          ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PendingBusPhoto {
+  const _PendingBusPhoto({required this.name, required this.bytes});
+
+  final String name;
+  final List<int> bytes;
+}
+
+class _BusPhotoTile extends StatelessWidget {
+  const _BusPhotoTile({
+    this.url,
+    this.bytes,
+    this.isPrimary = false,
+    this.isPending = false,
+    required this.onRemove,
+  });
+
+  final String? url;
+  final List<int>? bytes;
+  final bool isPrimary;
+  final bool isPending;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+
+    return SizedBox(
+      width: 104,
+      height: 104,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: bytes != null
+                  ? Image.memory(Uint8List.fromList(bytes!), fit: BoxFit.cover)
+                  : CachedNetworkImage(
+                      imageUrl: url ?? '',
+                      fit: BoxFit.cover,
+                      errorWidget: (context, value, error) => Container(
+                        color: AppColors.cardAlt,
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          Positioned(
+            top: 5,
+            left: 5,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: accent.withOpacity(isPending ? 0.85 : 0.65),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                isPending ? 'Baru' : (isPrimary ? 'Utama' : 'Foto'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 3,
+            right: 3,
+            child: Material(
+              color: Colors.black.withOpacity(0.55),
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: onRemove,
+                customBorder: const CircleBorder(),
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
           ),

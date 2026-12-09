@@ -60,8 +60,10 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
     }
 
     try {
-      final bookings =
-          await context.read<AppState>().adminService.fetchBookings();
+      final bookings = await context
+          .read<AppState>()
+          .adminService
+          .fetchBookings();
       if (!mounted) {
         return;
       }
@@ -91,8 +93,9 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
 
     return _bookings.where((booking) {
       final matchesFilter = switch (_filter) {
-        'waiting' => booking.status == 'pending' ||
-            booking.status == 'waiting_verification',
+        'waiting' =>
+          booking.status == 'pending' ||
+              booking.status == 'waiting_verification',
         'active' =>
           booking.status == 'confirmed' || booking.status == 'on_trip',
         'done' => booking.status == 'completed',
@@ -123,8 +126,9 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
   int _countFor(String filter) {
     return _bookings.where((booking) {
       return switch (filter) {
-        'waiting' => booking.status == 'pending' ||
-            booking.status == 'waiting_verification',
+        'waiting' =>
+          booking.status == 'pending' ||
+              booking.status == 'waiting_verification',
         'active' =>
           booking.status == 'confirmed' || booking.status == 'on_trip',
         'done' => booking.status == 'completed',
@@ -135,18 +139,15 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
   }
 
   List<AdminFilter> get _filters => [
-        AdminFilter(label: 'Semua (${_countFor('all')})', value: 'all'),
-        AdminFilter(
-          label: 'Menunggu (${_countFor('waiting')})',
-          value: 'waiting',
-        ),
-        AdminFilter(label: 'Aktif (${_countFor('active')})', value: 'active'),
-        AdminFilter(label: 'Selesai (${_countFor('done')})', value: 'done'),
-        AdminFilter(
-          label: 'Dibatalkan (${_countFor('cancelled')})',
-          value: 'cancelled',
-        ),
-      ];
+    AdminFilter(label: 'Semua (${_countFor('all')})', value: 'all'),
+    AdminFilter(label: 'Menunggu (${_countFor('waiting')})', value: 'waiting'),
+    AdminFilter(label: 'Aktif (${_countFor('active')})', value: 'active'),
+    AdminFilter(label: 'Selesai (${_countFor('done')})', value: 'done'),
+    AdminFilter(
+      label: 'Dibatalkan (${_countFor('cancelled')})',
+      value: 'cancelled',
+    ),
+  ];
 
   Future<void> _openDetail(Booking booking) async {
     await showModalBottomSheet<void>(
@@ -154,10 +155,8 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: AppColors.card,
-      builder: (context) => AdminBookingSheet(
-        booking: booking,
-        onChanged: widget.onChanged,
-      ),
+      builder: (context) =>
+          AdminBookingSheet(booking: booking, onChanged: widget.onChanged),
     );
   }
 
@@ -181,7 +180,7 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Supervisi Pesanan',
                 style: TextStyle(
                   color: AppColors.text,
@@ -193,10 +192,7 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
               const SizedBox(height: 3),
               Text(
                 '${_bookings.length} pesanan terdaftar',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 10.5,
-                ),
+                style: TextStyle(color: AppColors.muted, fontSize: 10.5),
               ),
             ],
           ),
@@ -226,23 +222,22 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
             const AdminEmptyPanel(
               icon: Icons.receipt_long_outlined,
               title: 'Tidak ada pesanan',
-              message:
-                  'Belum ada pesanan yang cocok dengan pencarian atau filter ini.',
+              message: 'Belum ada pesanan yang cocok dengan pencarian atau filter ini.',
             )
           else
             ...visible.asMap().entries.map(
-                  (entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: AdminReveal(
-                      delay: (entry.key * 45).clamp(0, 270),
-                      offset: 10,
-                      child: _AdminBookingCard(
-                        booking: entry.value,
-                        onTap: () => _openDetail(entry.value),
-                      ),
-                    ),
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: AdminReveal(
+                  delay: (entry.key * 45).clamp(0, 270),
+                  offset: 10,
+                  child: _AdminBookingCard(
+                    booking: entry.value,
+                    onTap: () => _openDetail(entry.value),
                   ),
                 ),
+              ),
+            ),
         ],
       ),
     );
@@ -279,7 +274,7 @@ class _AdminBookingCard extends StatelessWidget {
                   children: [
                     Text(
                       booking.customer?.name ?? 'Pelanggan',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
@@ -288,7 +283,7 @@ class _AdminBookingCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       booking.code,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 10.5,
                         letterSpacing: 0.3,
@@ -306,7 +301,7 @@ class _AdminBookingCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.directions_bus_filled_rounded,
                 size: 14,
                 color: AppColors.muted,
@@ -317,15 +312,12 @@ class _AdminBookingCard extends StatelessWidget {
                   booking.bus?.name ?? 'Armada',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 11),
                 ),
               ),
               Text(
                 formatCurrency(booking.totalPrice),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -336,7 +328,7 @@ class _AdminBookingCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_rounded,
                 size: 12,
                 color: AppColors.muted,
@@ -345,14 +337,11 @@ class _AdminBookingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${formatShortDate(booking.startDate)} — ${formatShortDate(booking.endDate)} • ${booking.days} hari',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                 ),
               ),
               if (pendingPayment != null)
-                const Text(
+                Text(
                   'Bukti menunggu',
                   style: TextStyle(
                     color: AppColors.warning,
@@ -365,27 +354,17 @@ class _AdminBookingCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(
-                Icons.place_outlined,
-                size: 12,
-                color: AppColors.muted,
-              ),
+              Icon(Icons.place_outlined, size: 12, color: AppColors.muted),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   booking.pickupPoint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                 ),
               ),
-              AdminPillAction(
-                label: 'Kelola',
-                onTap: onTap,
-              ),
+              AdminPillAction(label: 'Kelola', onTap: onTap),
             ],
           ),
         ],
@@ -499,10 +478,10 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
       return;
     }
     await _run(
-      () => context
-          .read<AppState>()
-          .adminService
-          .cancelBooking(_booking.code, note: note),
+      () => context.read<AppState>().adminService.cancelBooking(
+        _booking.code,
+        note: note,
+      ),
       'Pesanan dibatalkan.',
     );
   }
@@ -525,7 +504,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                     children: [
                       Text(
                         _booking.code,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -534,7 +513,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                       const SizedBox(height: 2),
                       Text(
                         _booking.customer?.name ?? 'Pelanggan',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: 11.5,
                         ),
@@ -591,7 +570,8 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                     AdminInfoRow(
                       icon: Icons.phone_outlined,
                       label: 'Kontak',
-                      value: _booking.customer?.phone ??
+                      value:
+                          _booking.customer?.phone ??
                           _booking.customer?.email ??
                           '-',
                     ),
@@ -601,7 +581,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                   const SizedBox(height: 12),
                   _InfoPanel(
                     children: [
-                      const Text(
+                      Text(
                         'Catatan pelanggan',
                         style: TextStyle(
                           color: AppColors.muted,
@@ -612,7 +592,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                       const SizedBox(height: 6),
                       Text(
                         _booking.notes!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 12,
                           height: 1.5,
@@ -646,7 +626,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   'Riwayat pembayaran',
                   style: TextStyle(
                     color: AppColors.text,
@@ -656,7 +636,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                 ),
                 const SizedBox(height: 8),
                 if (_booking.payments.isEmpty)
-                  const Text(
+                  Text(
                     'Belum ada pembayaran diunggah.',
                     style: TextStyle(color: AppColors.muted, fontSize: 11.5),
                   )
@@ -679,7 +659,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                                 children: [
                                   Text(
                                     payment.typeLabel,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.text,
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w600,
@@ -689,7 +669,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                                     const SizedBox(height: 2),
                                     Text(
                                       payment.note!,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.muted,
                                         fontSize: 10,
                                       ),
@@ -700,7 +680,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                             ),
                             Text(
                               formatCurrency(payment.amount),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.text,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -717,7 +697,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                     ),
                   ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   'Riwayat status',
                   style: TextStyle(
                     color: AppColors.text,
@@ -748,7 +728,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                             children: [
                               Text(
                                 history.statusLabel,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.text,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -757,7 +737,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                               if ((history.note ?? '').isNotEmpty)
                                 Text(
                                   history.note!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.muted,
                                     fontSize: 10,
                                   ),
@@ -765,7 +745,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                               if (history.createdAt != null)
                                 Text(
                                   formatShortDate(history.createdAt!),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.muted,
                                     fontSize: 9.5,
                                   ),
@@ -803,27 +783,27 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
 
     final primary = switch (_booking.status) {
       'pending' || 'waiting_verification' => FilledButton.icon(
-          onPressed: _confirm,
-          icon: const Icon(Icons.verified_rounded, size: 18),
-          label: const Text('Konfirmasi pesanan'),
-        ),
+        onPressed: _confirm,
+        icon: const Icon(Icons.verified_rounded, size: 18),
+        label: const Text('Konfirmasi pesanan'),
+      ),
       'confirmed' => FilledButton.icon(
-          onPressed: _start,
-          icon: const Icon(Icons.play_arrow_rounded, size: 18),
-          label: const Text('Mulai perjalanan'),
-        ),
+        onPressed: _start,
+        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+        label: const Text('Mulai perjalanan'),
+      ),
       'on_trip' => FilledButton.icon(
-          onPressed: _complete,
-          icon: const Icon(Icons.flag_rounded, size: 18),
-          label: const Text('Selesaikan perjalanan'),
-        ),
+        onPressed: _complete,
+        icon: const Icon(Icons.flag_rounded, size: 18),
+        label: const Text('Selesaikan perjalanan'),
+      ),
       _ => const SizedBox.shrink(),
     };
 
     final canCancel = _booking.canBeCancelled;
 
     if (primary is SizedBox && !canCancel) {
-      return const SizedBox(
+      return SizedBox(
         height: 40,
         child: Center(
           child: Text(
@@ -902,7 +882,7 @@ class _CancelBookingDialogState extends State<_CancelBookingDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Alasan pembatalan bersifat opsional dan akan tercatat pada riwayat pesanan.',
             style: TextStyle(color: AppColors.muted, fontSize: 12),
           ),

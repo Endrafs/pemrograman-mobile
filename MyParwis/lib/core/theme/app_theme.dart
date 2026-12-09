@@ -5,8 +5,13 @@ import 'app_colors.dart';
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData dark(Color accent) {
-    final scheme = ColorScheme.dark(
+  static ThemeData build(Color accent, Brightness brightness) {
+    AppColors.useBrightness(brightness);
+    final isDark = brightness == Brightness.dark;
+
+    final scheme = ColorScheme.fromSeed(
+      seedColor: accent,
+      brightness: brightness,
       primary: accent,
       onPrimary: Colors.white,
       secondary: accent,
@@ -17,15 +22,16 @@ class AppTheme {
       onError: Colors.white,
     );
 
-    final baseTextTheme = ThemeData.dark().textTheme.apply(
-          fontFamily: 'PlusJakartaSans',
-          bodyColor: AppColors.text,
-          displayColor: AppColors.text,
-        );
+    final base = isDark ? ThemeData.dark() : ThemeData.light();
+    final baseTextTheme = base.textTheme.apply(
+      fontFamily: 'PlusJakartaSans',
+      bodyColor: AppColors.text,
+      displayColor: AppColors.text,
+    );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.black,
       fontFamily: 'PlusJakartaSans',
@@ -53,7 +59,7 @@ class AppTheme {
           letterSpacing: 0.2,
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: AppColors.text,
@@ -62,23 +68,25 @@ class AppTheme {
         toolbarHeight: 64,
         centerTitle: false,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.card,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.card,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
-        labelStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        hintStyle: TextStyle(color: AppColors.muted, fontSize: 14),
+        labelStyle: TextStyle(color: AppColors.muted, fontSize: 14),
         prefixIconColor: AppColors.muted,
         suffixIconColor: AppColors.muted,
         border: _border(AppColors.border),
@@ -86,7 +94,7 @@ class AppTheme {
         focusedBorder: _border(accent, width: 1.4),
         errorBorder: _border(AppColors.danger),
         focusedErrorBorder: _border(AppColors.danger, width: 1.4),
-        errorStyle: const TextStyle(color: AppColors.danger, fontSize: 12),
+        errorStyle: TextStyle(color: AppColors.danger, fontSize: 12),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
@@ -96,10 +104,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -108,42 +113,45 @@ class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-        titleTextStyle: const TextStyle(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: TextStyle(
           color: AppColors.text,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
+        contentTextStyle: TextStyle(
+          color: AppColors.muted,
+          fontSize: 14,
+          height: 1.5,
+        ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.card,
         modalBackgroundColor: AppColors.card,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: AppColors.border,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
       ),
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: AppColors.border,
         thickness: 1,
         space: 1,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.cardAlt,
-        contentTextStyle: const TextStyle(color: AppColors.text),
+        backgroundColor: isDark ? AppColors.cardAlt : const Color(0xFF1E293B),
+        contentTextStyle: const TextStyle(color: Colors.white),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.violetLight,
+        selectedItemColor: accent,
         unselectedItemColor: AppColors.muted,
         type: BottomNavigationBarType.fixed,
         showUnselectedLabels: true,
@@ -155,6 +163,10 @@ class AppTheme {
       splashFactory: InkSparkle.splashFactory,
     );
   }
+
+  static ThemeData dark(Color accent) => build(accent, Brightness.dark);
+
+  static ThemeData light(Color accent) => build(accent, Brightness.light);
 
   static OutlineInputBorder _border(Color color, {double width = 1}) {
     return OutlineInputBorder(

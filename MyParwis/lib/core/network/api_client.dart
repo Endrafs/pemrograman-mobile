@@ -7,11 +7,9 @@ import '../config/app_config.dart';
 import 'api_exception.dart';
 
 class ApiClient {
-  ApiClient({
-    http.Client? client,
-    String? baseUrl,
-  })  : _client = client ?? http.Client(),
-        baseUrl = AppConfig.normalizeBaseUrl(baseUrl ?? AppConfig.apiBaseUrl);
+  ApiClient({http.Client? client, String? baseUrl})
+    : _client = client ?? http.Client(),
+      baseUrl = AppConfig.normalizeBaseUrl(baseUrl ?? AppConfig.apiBaseUrl);
 
   final http.Client _client;
 
@@ -66,8 +64,9 @@ class ApiClient {
     final client = http.Client();
     try {
       final normalized = AppConfig.normalizeBaseUrl(baseUrl);
-      final response =
-          await client.get(Uri.parse('$normalized/health')).timeout(timeout);
+      final response = await client
+          .get(Uri.parse('$normalized/health'))
+          .timeout(timeout);
       return response.statusCode >= 200 && response.statusCode < 300;
     } catch (_) {
       return false;
@@ -152,8 +151,9 @@ class ApiClient {
           ),
         );
 
-      final streamed =
-          await _client.send(request).timeout(AppConfig.requestTimeout);
+      final streamed = await _client
+          .send(request)
+          .timeout(AppConfig.requestTimeout);
       final response = await http.Response.fromStream(streamed);
       return _decode(response);
     } on TimeoutException {
@@ -190,8 +190,9 @@ class ApiClient {
     }
 
     final errors = data['errors'];
-    final validation =
-        errors is Map<String, dynamic> ? errors : <String, dynamic>{};
+    final validation = errors is Map<String, dynamic>
+        ? errors
+        : <String, dynamic>{};
 
     var message = data['message']?.toString();
     if (message == null || message.isEmpty) {

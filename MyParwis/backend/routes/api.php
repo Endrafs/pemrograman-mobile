@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/bookings/{booking:code}/payments', [PaymentController::class, 'store']);
     Route::post('/bookings/{booking:code}/payments/snap', [PaymentController::class, 'createSnap']);
     Route::post('/bookings/{booking:code}/payments/{payment}/simulate', [PaymentController::class, 'simulate']);
+    Route::post('/bookings/{booking:code}/payments/{payment}/sync', [PaymentController::class, 'sync']);
 
     Route::prefix('admin')
         ->middleware(EnsureUserIsAdmin::class)

@@ -127,9 +127,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           const SizedBox(height: 28),
                           Text(
                             'Buat akun baru',
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
+                            style: Theme.of(context).textTheme.headlineMedium
                                 ?.copyWith(color: AppColors.text),
                           ),
                           const SizedBox(height: 10),
@@ -190,7 +188,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.next,
                             autofillHints: const [
-                              AutofillHints.telephoneNumber
+                              AutofillHints.telephoneNumber,
                             ],
                             decoration: const InputDecoration(
                               labelText: 'Nomor WhatsApp',
@@ -218,8 +216,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             decoration: InputDecoration(
                               labelText: 'Password',
                               hintText: 'Minimal 8 karakter',
-                              prefixIcon:
-                                  const Icon(Icons.lock_outline_rounded),
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                              ),
                               suffixIcon: IconButton(
                                 tooltip: _obscurePassword
                                     ? 'Tampilkan password'
@@ -297,7 +296,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.error_outline_rounded,
                                     size: 18,
                                     color: AppColors.danger,
@@ -306,7 +305,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                   Expanded(
                                     child: Text(
                                       _error!,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.danger,
                                         fontSize: 12.5,
                                         height: 1.45,
@@ -326,8 +325,9 @@ class _RegisterPageState extends State<RegisterPage> {
                               style: FilledButton.styleFrom(
                                 backgroundColor: accent,
                                 foregroundColor: Colors.white,
-                                disabledBackgroundColor:
-                                    accent.withOpacity(0.5),
+                                disabledBackgroundColor: accent.withOpacity(
+                                  0.5,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -352,11 +352,8 @@ class _RegisterPageState extends State<RegisterPage> {
                           Text(
                             'Dengan mendaftar, Anda menyetujui syarat dan ketentuan MyParwis.',
                             textAlign: TextAlign.center,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: AppColors.muted,
-                                      height: 1.5,
-                                    ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.muted, height: 1.5),
                           ),
                         ],
                       ),

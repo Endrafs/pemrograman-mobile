@@ -52,19 +52,9 @@ class LiquidGlassClipper extends CustomClipper<Path> {
       height - bottomLeft,
     );
     path.lineTo(width, 0);
-    path.quadraticBezierTo(
-      width - topRight + amplitude,
-      0,
-      width,
-      topRight,
-    );
+    path.quadraticBezierTo(width - topRight + amplitude, 0, width, topRight);
     path.lineTo(0 + topLeft, 0);
-    path.quadraticBezierTo(
-      0,
-      topRight - amplitude,
-      0 + topLeft,
-      0,
-    );
+    path.quadraticBezierTo(0, topRight - amplitude, 0 + topLeft, 0);
     path.close();
 
     return path;
@@ -99,7 +89,7 @@ class AuroraBackground extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: AppColors.black),
+        ColoredBox(color: AppColors.black),
         Positioned(
           top: -170,
           right: -130,
@@ -145,10 +135,7 @@ class _AuroraOrb extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [
-              color,
-              color.withOpacity(0),
-            ],
+            colors: [color, color.withOpacity(0)],
             stops: const [0.0, 1.0],
           ),
         ),
@@ -217,7 +204,7 @@ class LiquidGlass extends StatelessWidget {
         borderRadius: radius,
         boxShadow: [
           if (shadow)
-            const BoxShadow(
+            BoxShadow(
               color: AppColors.glassShadow,
               blurRadius: 28,
               offset: Offset(0, 14),
@@ -299,17 +286,17 @@ class LiquidGlass extends StatelessWidget {
 
 /// Backwards-compatible glass container used by the admin screens.
 class GlassmorphismContainer extends StatelessWidget {
-  const GlassmorphismContainer({
+  GlassmorphismContainer({
     super.key,
     required this.child,
     this.width,
     this.height,
     this.depth = 10.0,
     this.blur = 20.0,
-    this.borderColor = AppColors.border,
+    this.borderColor,
     this.borderWidth = 1.0,
-    this.color = AppColors.card,
-    this.shadowColor = AppColors.black,
+    this.color,
+    this.shadowColor,
     this.margin,
     this.padding,
   });
@@ -319,10 +306,10 @@ class GlassmorphismContainer extends StatelessWidget {
   final double? height;
   final double depth;
   final double blur;
-  final Color borderColor;
+  final Color? borderColor;
   final double borderWidth;
-  final Color color;
-  final Color shadowColor;
+  final Color? color;
+  final Color? shadowColor;
   final EdgeInsetsGeometry? margin;
   final EdgeInsetsGeometry? padding;
 
@@ -335,11 +322,13 @@ class GlassmorphismContainer extends StatelessWidget {
       padding: padding,
       borderRadius: 20,
       blur: blur,
-      tint: color,
-      borderColor: borderColor,
+      tint: color ?? AppColors.card,
+      borderColor: borderColor ?? AppColors.border,
       borderWidth: borderWidth,
       shadow: depth > 0,
-      glowColor: shadowColor == AppColors.black ? null : shadowColor,
+      glowColor: shadowColor == null || shadowColor == AppColors.black
+          ? null
+          : shadowColor,
       child: child,
     );
   }

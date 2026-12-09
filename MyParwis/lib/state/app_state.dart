@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../core/config/app_config.dart';
 import '../core/network/api_client.dart';
@@ -25,8 +26,8 @@ class AppState extends ChangeNotifier {
     BookingService? bookingService,
     AdminService? adminService,
     this.autoDetectServer = true,
-  })  : _client = client ?? ApiClient(),
-        _tokenStorage = tokenStorage ?? TokenStorage() {
+  }) : _client = client ?? ApiClient(),
+       _tokenStorage = tokenStorage ?? TokenStorage() {
     this.authService = authService ?? AuthService(_client);
     this.settingsService = settingsService ?? SettingsService(_client);
     this.busService = busService ?? BusService(_client);
@@ -57,7 +58,96 @@ class AppState extends ChangeNotifier {
   bool isBusy = false;
   bool _disposed = false;
 
+  /// Preferensi tampilan disimpan per perangkat. Nilai aksen dari server
+  /// tetap menjadi default; pengguna boleh memilih aksen lain tanpa mengubah
+  /// pengaturan perusahaan.
+  ThemeMode themeMode = ThemeMode.dark;
+  String? accentOverrideHex;
+
   bool get isAuthenticated => user != null;
+
+  Color get accent {
+    final override = accentOverrideHex;
+    if (override != null && AppSettings.isValidHex(override)) {
+      return AppSettings.colorFromHex(override);
+    }
+    return settings.accent;
+  }
+
+  String get accentHex =>
+      accentOverrideHex != null && AppSettings.isValidHex(accentOverrideHex!)
+      ? accentOverrideHex!.toUpperCase()
+      : settings.accentHex.toUpperCase();
+
+  /// Mode efektif setelah mempertimbangkan pilihan "Ikuti sistem".
+  Brightness resolveBrightness(Brightness platformBrightness) {
+    switch (themeMode) {
+      case ThemeMode.light:
+        return Brightness.light;
+      case ThemeMode.dark:
+        return Brightness.dark;
+      case ThemeMode.system:
+        return platformBrightness;
+    }
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (themeMode == mode) {
+      return;
+    }
+    themeMode = mode;
+    notifyListeners();
+    try {
+      await _tokenStorage.saveThemeMode(mode.name);
+    } catch (_) {
+      // Preferensi tetap berlaku untuk sesi ini meski penyimpanan gagal.
+    }
+  }
+
+  Future<void> setAccentOverride(String? hex) async {
+    final normalized = hex == null || hex.trim().isEmpty
+        ? null
+        : (AppSettings.isValidHex(hex) ? hex.toUpperCase() : null);
+
+    if (accentOverrideHex == normalized) {
+      return;
+    }
+    accentOverrideHex = normalized;
+    notifyListeners();
+    try {
+      await _tokenStorage.saveAccentOverride(normalized);
+    } catch (_) {
+      // Abaikan kegagalan storage.
+    }
+  }
+
+  /// Notifikasi yang jatuh saat frame sedang dibangun bisa membuat elemen
+  /// yang baru saja dinonaktifkan (misalnya splash yang berganti ke login)
+  /// masih terdaftar sebagai dependen InheritedWidget. Itu memicu assertion
+  /// "check that it really is our descendant" di framework.dart. Menunda
+  /// notifikasi ke akhir frame membuat elemen lama sudah dibersihkan lebih
+  /// dulu, sehingga perpindahan halaman tetap aman.
+  @override
+  void notifyListeners() {
+    if (_disposed) {
+      return;
+    }
+
+    final binding = SchedulerBinding.instance;
+    final phase = binding.schedulerPhase;
+
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      binding.addPostFrameCallback((_) {
+        if (!_disposed) {
+          super.notifyListeners();
+        }
+      });
+      return;
+    }
+
+    super.notifyListeners();
+  }
 
   bool get isAdmin => user?.role == 'admin';
 
@@ -106,6 +196,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    await _restoreAppearance();
     final stopwatch = Stopwatch()..start();
 
     final hasSavedServer = await _restoreServerUrl();
@@ -147,6 +238,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _restoreAppearance() async {
+    try {
+      final mode = await _tokenStorage.readThemeMode();
+      themeMode = switch (mode) {
+        'light' => ThemeMode.light,
+        'system' => ThemeMode.system,
+        _ => ThemeMode.dark,
+      };
+      accentOverrideHex = await _tokenStorage.readAccentOverride();
+    } catch (_) {
+      // Preferensi tampilan bersifat opsional; kegagalan storage diabaikan.
+    }
+  }
+
   /// Returns true when a server address chosen by the user was restored.
   Future<bool> _restoreServerUrl() async {
     try {
@@ -178,6 +283,12 @@ class AppState extends ChangeNotifier {
       _client.baseUrl = normalized;
       return;
     }
+
+    // Tidak ada kandidat yang terjangkau. Kembalikan ke alamat USB agar pesan
+    // error tidak terus menunjuk alamat emulator yang sudah tidak relevan.
+    final fallback = AppConfig.normalizeBaseUrl(AppConfig.defaultApiBaseUrl);
+    AppConfig.setRuntimeBaseUrl(fallback);
+    _client.baseUrl = fallback;
   }
 
   Future<void> _restoreSession({Duration? timeout}) async {
@@ -210,10 +321,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> login({required String email, required String password}) async {
     isBusy = true;
     notifyListeners();
 

@@ -58,15 +58,12 @@ class BusDetailPage extends StatelessWidget {
                       borderRadius: BorderRadius.zero,
                       iconSize: 80,
                     ),
-                    const DecoratedBox(
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            AppColors.black,
-                          ],
+                          colors: [Colors.transparent, AppColors.black],
                           stops: [0.45, 1],
                         ),
                       ),
@@ -86,9 +83,7 @@ class BusDetailPage extends StatelessWidget {
                         Expanded(
                           child: Text(
                             bus.name,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall
+                            style: Theme.of(context).textTheme.headlineSmall
                                 ?.copyWith(
                                   color: AppColors.text,
                                   fontWeight: FontWeight.w700,
@@ -133,7 +128,8 @@ class BusDetailPage extends StatelessWidget {
                       borderRadius: 20,
                       blur: 18,
                       opacity: 0.09,
-                      tint: Color.lerp(AppColors.card, accent, 0.18) ??
+                      tint:
+                          Color.lerp(AppColors.card, accent, 0.18) ??
                           AppColors.card,
                       glowColor: accent,
                       glowOpacity: 0.18,
@@ -144,7 +140,7 @@ class BusDetailPage extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Tarif sewa',
                                   style: TextStyle(
                                     color: AppColors.muted,
@@ -161,7 +157,7 @@ class BusDetailPage extends StatelessWidget {
                                     letterSpacing: -0.6,
                                   ),
                                 ),
-                                const Text(
+                                Text(
                                   'per hari, belum termasuk tujuan',
                                   style: TextStyle(
                                     color: AppColors.muted,
@@ -208,7 +204,7 @@ class BusDetailPage extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Text(
                                       facility,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.text,
                                         fontSize: 12,
                                       ),
@@ -251,15 +247,13 @@ class BusDetailPage extends StatelessWidget {
                           const _PaymentRow(
                             icon: Icons.account_balance_wallet_outlined,
                             title: 'Pelunasan',
-                            subtitle:
-                                'Dibayar sebelum keberangkatan dan diverifikasi admin.',
+                            subtitle: 'Dibayar sebelum keberangkatan dan diverifikasi admin.',
                           ),
                           const SizedBox(height: 14),
                           const _PaymentRow(
                             icon: Icons.verified_outlined,
                             title: 'Verifikasi manual',
-                            subtitle:
-                                'Bukti transfer diperiksa admin maksimal 1x24 jam.',
+                            subtitle: 'Bukti transfer diperiksa admin maksimal 1x24 jam.',
                           ),
                         ],
                       ),
@@ -288,14 +282,14 @@ class BusDetailPage extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Total per hari',
                       style: TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       bus.priceLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -346,7 +340,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppColors.text,
         fontSize: 15,
         fontWeight: FontWeight.w700,
@@ -368,10 +362,7 @@ class _MetaItem extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: AppColors.muted),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
-        ),
+        Text(label, style: TextStyle(color: AppColors.muted, fontSize: 12)),
       ],
     );
   }
@@ -411,7 +402,7 @@ class _PaymentRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -420,7 +411,7 @@ class _PaymentRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: 11.5,
                   height: 1.45,

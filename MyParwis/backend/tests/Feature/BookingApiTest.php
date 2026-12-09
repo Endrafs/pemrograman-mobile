@@ -346,6 +346,50 @@ class BookingApiTest extends TestCase
         );
     }
 
+    public function test_midtrans_status_sync_marks_payment_paid_without_webhook(): void
+    {
+        config([
+            'services.midtrans.server_key' => 'SB-Mid-server-test',
+            'services.midtrans.is_production' => false,
+        ]);
+
+        Http::fake([
+            'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-sync-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-sync-token',
+            ], 201),
+            'api.sandbox.midtrans.com/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'fraud_status' => 'accept',
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        $booking = $this->makeBooking($user, $this->makeBus());
+        Sanctum::actingAs($user);
+
+        $snap = $this->postJson("/api/bookings/{$booking->code}/payments/snap", [
+            'type' => Payment::TYPE_DP,
+        ])->assertCreated()
+            ->assertJsonPath('data.mode', 'sandbox')
+            ->assertJsonPath('data.configured', true);
+
+        $paymentId = $snap->json('data.payment.id');
+
+        $this->postJson("/api/bookings/{$booking->code}/payments/{$paymentId}/sync")
+            ->assertOk()
+            ->assertJsonPath('data.payment.status', Payment::STATUS_APPROVED)
+            ->assertJsonPath('data.booking.status', Booking::STATUS_CONFIRMED);
+
+        $payment = Payment::findOrFail($paymentId);
+        $this->assertNotNull($payment->paid_at);
+        $this->assertSame(
+            Payment::TYPE_SETTLEMENT,
+            $booking->refresh()->load('payments')->nextPaymentType(),
+        );
+    }
+
     public function test_manual_proof_replaces_pending_midtrans_transaction(): void
     {
         Storage::fake('public');

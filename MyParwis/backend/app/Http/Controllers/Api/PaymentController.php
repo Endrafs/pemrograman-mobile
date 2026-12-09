@@ -145,6 +145,40 @@ class PaymentController extends Controller
     }
 
     /**
+     * Sinkronkan status transaksi Midtrans setelah pengguna menutup Snap.
+     *
+     * Webhook tetap jalur utama, tetapi endpoint ini membuat status tetap
+     * benar ketika server lokal tidak dapat menerima notifikasi Midtrans.
+     */
+    public function sync(
+        Request $request,
+        Booking $booking,
+        Payment $payment,
+        MidtransService $midtrans,
+    ): JsonResponse {
+        abort_unless($booking->user_id === $request->user()->id, 403, 'Pesanan ini bukan milik Anda.');
+        abort_unless($payment->booking_id === $booking->id, 404, 'Transaksi tidak ditemukan.');
+        abort_unless($payment->isMidtrans(), 422, 'Transaksi ini bukan pembayaran Midtrans.');
+        abort_if(
+            ! $midtrans->isConfigured(),
+            422,
+            'Sinkronisasi hanya tersedia saat Midtrans dikonfigurasi.',
+        );
+
+        $payment = $midtrans->syncPayment($payment);
+
+        return response()->json([
+            'message' => $payment->status === Payment::STATUS_APPROVED
+                ? 'Pembayaran Midtrans sudah lunas.'
+                : 'Status pembayaran Midtrans diperbarui.',
+            'data' => [
+                'payment' => new PaymentResource($payment),
+                'booking' => $this->bookingPayload($booking->refresh()),
+            ],
+        ]);
+    }
+
+    /**
      * Webhook notifikasi Midtrans. Keaslian diverifikasi lewat signature_key.
      */
     public function notification(Request $request, MidtransService $midtrans): JsonResponse

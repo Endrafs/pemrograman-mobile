@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,8 +18,12 @@ class FloatingNavItem {
   final String label;
 }
 
-/// A floating, liquid-glass navigation bar with a sliding active pill,
-/// springy press feedback, and a soft accent glow.
+/// A floating, liquid-glass navigation bar inspired by iOS 26.
+///
+/// The active indicator is a translucent glass "lens" instead of a solid
+/// coloured pill. While switching tabs the lens stretches like a drop of
+/// liquid: the leading edge travels first and the trailing edge follows, so
+/// the capsule grows and shrinks on its way to the next item.
 class FloatingNavBar extends StatefulWidget {
   const FloatingNavBar({
     super.key,
@@ -36,8 +42,44 @@ class FloatingNavBar extends StatefulWidget {
   State<FloatingNavBar> createState() => _FloatingNavBarState();
 }
 
-class _FloatingNavBarState extends State<FloatingNavBar> {
+class _FloatingNavBarState extends State<FloatingNavBar>
+    with SingleTickerProviderStateMixin {
+  static const double _inset = 5;
+  static const double _barHeight = 64;
+
+  late final AnimationController _lensController;
   int? _pressedIndex;
+  late int _fromIndex;
+  late int _toIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _fromIndex = widget.selectedIndex;
+    _toIndex = widget.selectedIndex;
+    _lensController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+      value: 1,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant FloatingNavBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      // Start from the lens' current target so rapid taps stay smooth.
+      _fromIndex = _toIndex;
+      _toIndex = widget.selectedIndex;
+      _lensController.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _lensController.dispose();
+    super.dispose();
+  }
 
   void _handleTap(int index) {
     if (_pressedIndex != null) {
@@ -52,6 +94,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.accent ?? Theme.of(context).colorScheme.primary;
+    final activeColor = AppColors.isDark ? Colors.white : AppColors.violet;
 
     return SafeArea(
       top: false,
@@ -64,32 +107,64 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
           child: SizedBox(
             width: double.infinity,
             child: LiquidGlass(
-              borderRadius: 30,
-              blur: 28,
-              opacity: 0.10,
+              borderRadius: 32,
+              blur: 30,
+              opacity: 0.06,
               tint: AppColors.glass,
               glowColor: accent,
-              glowOpacity: 0.28,
+              glowOpacity: 0.24,
               padding: const EdgeInsets.all(8),
               child: SizedBox(
-                height: 64,
+                height: _barHeight,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final itemWidth =
                         constraints.maxWidth / widget.items.length;
 
                     return Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 420),
-                          curve: Curves.easeOutCubic,
-                          left: widget.selectedIndex * itemWidth + 4,
-                          top: 4,
-                          bottom: 4,
-                          width: itemWidth - 8,
-                          child: IgnorePointer(
-                            child: _ActivePill(accent: accent),
-                          ),
+                        AnimatedBuilder(
+                          animation: _lensController,
+                          builder: (context, _) {
+                            final left = _fromIndex * itemWidth + _inset;
+                            final right =
+                                (_fromIndex + 1) * itemWidth - _inset;
+                            final targetLeft =
+                                _toIndex * itemWidth + _inset;
+                            final targetRight =
+                                (_toIndex + 1) * itemWidth - _inset;
+
+                            final t = _lensController.value;
+                            // The leading edge moves faster than the trailing
+                            // edge, which stretches the lens while it travels.
+                            final lead = Curves.easeOutCubic.transform(t);
+                            final trail = Curves.easeInOutCubic.transform(t);
+                            final movingRight = _toIndex >= _fromIndex;
+
+                            final double lensLeft;
+                            final double lensRight;
+                            if (movingRight) {
+                              lensLeft = _lerp(left, targetLeft, trail);
+                              lensRight = _lerp(right, targetRight, lead);
+                            } else {
+                              lensLeft = _lerp(left, targetLeft, lead);
+                              lensRight = _lerp(right, targetRight, trail);
+                            }
+
+                            final lensWidth =
+                                (lensRight - lensLeft).clamp(0.0, itemWidth * 2);
+
+                            return Positioned(
+                              left: lensLeft,
+                              top: _inset,
+                              bottom: _inset,
+                              width: lensWidth,
+                              child: IgnorePointer(
+                                child: _GlassLens(accent: accent),
+                              ),
+                            );
+                          },
                         ),
                         Row(
                           children: [
@@ -99,7 +174,7 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
                                   item: widget.items[i],
                                   selected: i == widget.selectedIndex,
                                   pressed: _pressedIndex == i,
-                                  accent: accent,
+                                  activeColor: activeColor,
                                   onTapDown: () =>
                                       setState(() => _pressedIndex = i),
                                   onTapCancel: () =>
@@ -120,34 +195,74 @@ class _FloatingNavBarState extends State<FloatingNavBar> {
       ),
     );
   }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
 }
 
-class _ActivePill extends StatelessWidget {
-  const _ActivePill({required this.accent});
+/// The moving liquid-glass lens behind the selected item.
+class _GlassLens extends StatelessWidget {
+  const _GlassLens({required this.accent});
 
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent,
-            Color.lerp(accent, Colors.white, 0.24) ?? accent,
-          ],
-        ),
-        border: Border.all(color: Colors.white.withOpacity(0.22)),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withOpacity(0.45),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
+    final radius = BorderRadius.circular(999);
+    final topTint = AppColors.isDark
+        ? Colors.white.withOpacity(0.16)
+        : Colors.white.withOpacity(0.62);
+    final bottomTint = AppColors.isDark
+        ? Colors.white.withOpacity(0.03)
+        : Colors.white.withOpacity(0.18);
+    final borderColor = AppColors.isDark
+        ? Colors.white.withOpacity(0.34)
+        : Colors.white.withOpacity(0.85);
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [topTint, bottomTint],
+            ),
+            border: Border.all(color: borderColor, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withOpacity(AppColors.isDark ? 0.30 : 0.20),
+                blurRadius: 20,
+                spreadRadius: 0.5,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        ],
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: FractionallySizedBox(
+              widthFactor: 0.56,
+              child: Container(
+                height: 1.2,
+                margin: const EdgeInsets.only(top: 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withOpacity(0),
+                      Colors.white.withOpacity(
+                        AppColors.isDark ? 0.55 : 0.9,
+                      ),
+                      Colors.white.withOpacity(0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -158,7 +273,7 @@ class _NavButton extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.pressed,
-    required this.accent,
+    required this.activeColor,
     required this.onTapDown,
     required this.onTapCancel,
     required this.onTap,
@@ -167,14 +282,14 @@ class _NavButton extends StatelessWidget {
   final FloatingNavItem item;
   final bool selected;
   final bool pressed;
-  final Color accent;
+  final Color activeColor;
   final VoidCallback onTapDown;
   final VoidCallback onTapCancel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.muted;
+    final color = selected ? activeColor : AppColors.muted;
 
     return Semantics(
       button: true,
@@ -192,7 +307,7 @@ class _NavButton extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
-            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
             decoration: BoxDecoration(
               color: pressed && !selected
                   ? Colors.white.withOpacity(0.06)
@@ -205,7 +320,7 @@ class _NavButton extends StatelessWidget {
                 children: [
                   TweenAnimationBuilder<double>(
                     key: ValueKey(selected),
-                    tween: Tween(begin: selected ? 0.70 : 1.0, end: 1.0),
+                    tween: Tween(begin: selected ? 0.72 : 1.0, end: 1.0),
                     duration: const Duration(milliseconds: 620),
                     curve: Curves.elasticOut,
                     builder: (context, value, child) {
@@ -213,12 +328,14 @@ class _NavButton extends StatelessWidget {
                     },
                     child: Icon(
                       selected ? item.activeIcon : item.icon,
-                      size: 21,
+                      size: 22,
                       color: color,
                       shadows: selected
                           ? [
                               Shadow(
-                                color: Colors.white.withOpacity(0.35),
+                                color: Colors.white.withOpacity(
+                                  AppColors.isDark ? 0.35 : 0.0,
+                                ),
                                 blurRadius: 8,
                               ),
                             ]

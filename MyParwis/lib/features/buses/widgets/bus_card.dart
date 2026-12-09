@@ -76,7 +76,7 @@ class BusCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             bus.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.text,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -88,7 +88,7 @@ class BusCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.directions_bus_outlined,
                           size: 12,
                           color: AppColors.muted,
@@ -96,7 +96,7 @@ class BusCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           '${bus.capacity} kursi',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 11,
                           ),
@@ -106,7 +106,7 @@ class BusCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.monetization_on_outlined,
                           size: 12,
                           color: AppColors.muted,
@@ -114,7 +114,7 @@ class BusCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           '${bus.priceLabel} / hari',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 11,
                           ),
@@ -125,7 +125,7 @@ class BusCard extends StatelessWidget {
                     const Divider(),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.favorite_border,
                           size: 12,
                           color: AppColors.muted,
@@ -133,7 +133,7 @@ class BusCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           '${bus.facilities.length} fasilitas',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 10,
                           ),

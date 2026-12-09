@@ -46,6 +46,13 @@ class MidtransService
             : 'https://app.sandbox.midtrans.com';
     }
 
+    public function apiBaseUrl(): string
+    {
+        return $this->isProduction()
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+    }
+
     /**
      * Membuat transaksi Snap dan mengembalikan token + URL pembayaran.
      *
@@ -169,13 +176,99 @@ class MidtransService
             ]);
         }
 
-        $transactionStatus = (string) ($payload['transaction_status'] ?? '');
-        $fraudStatus = (string) ($payload['fraud_status'] ?? '');
+        return $this->applyTransactionStatus(
+            $payment,
+            (string) ($payload['transaction_status'] ?? ''),
+            (string) ($payload['fraud_status'] ?? ''),
+            $orderId,
+        );
+    }
+
+    /**
+     * Ambil status transaksi langsung dari API Midtrans.
+     *
+     * Dipakai saat pengguna kembali dari halaman Snap. Webhook tetap menjadi
+     * jalur utama, tetapi sinkronisasi ini membuat status tetap akurat ketika
+     * notifikasi tidak bisa menjangkau server lokal (mis. tanpa tunnel).
+     *
+     * @return array<string, mixed>
+     */
+    public function fetchTransactionStatus(string $orderId): array
+    {
+        if (! $this->isConfigured()) {
+            throw ValidationException::withMessages([
+                'payment' => 'Server key Midtrans belum diisi di backend/.env.',
+            ]);
+        }
+
+        if ($orderId === '') {
+            throw ValidationException::withMessages([
+                'payment' => 'Transaksi Midtrans tidak memiliki Order ID.',
+            ]);
+        }
+
+        $response = Http::withBasicAuth(
+            (string) config('services.midtrans.server_key'),
+            '',
+        )
+            ->acceptJson()
+            ->timeout(25)
+            ->get($this->apiBaseUrl().'/v2/'.$orderId.'/status');
+
+        if ($response->failed()) {
+            $message = $response->json('status_message')
+                ?? $response->json('error_messages.0')
+                ?? 'Midtrans menolak permintaan status transaksi.';
+
+            throw ValidationException::withMessages([
+                'payment' => 'Gagal memeriksa status Midtrans: '.$message,
+            ]);
+        }
+
+        return (array) $response->json();
+    }
+
+    /**
+     * Sinkronkan status pembayaran dari API Midtrans.
+     */
+    public function syncPayment(Payment $payment): Payment
+    {
+        if ($payment->status === Payment::STATUS_APPROVED) {
+            return $payment;
+        }
+
+        if (! $payment->isMidtrans()) {
+            throw ValidationException::withMessages([
+                'payment' => 'Transaksi ini bukan pembayaran Midtrans.',
+            ]);
+        }
+
+        $payload = $this->fetchTransactionStatus(
+            (string) $payment->provider_order_id,
+        );
+
+        return $this->applyTransactionStatus(
+            $payment,
+            (string) ($payload['transaction_status'] ?? ''),
+            (string) ($payload['fraud_status'] ?? ''),
+            'SYNC '.$payment->provider_order_id,
+        );
+    }
+
+    /**
+     * Terapkan status transaksi Midtrans ke pembayaran dan pesanan.
+     */
+    private function applyTransactionStatus(
+        Payment $payment,
+        string $transactionStatus,
+        string $fraudStatus,
+        ?string $reference = null,
+    ): Payment {
         $paid = $transactionStatus === 'settlement'
             || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
 
         if ($paid) {
-            return $this->markPaid($payment, $orderId);
+            return $this->markPaid($payment, $reference);
         }
 
         if (in_array($transactionStatus, ['deny', 'cancel', 'expire', 'failure'], true)) {

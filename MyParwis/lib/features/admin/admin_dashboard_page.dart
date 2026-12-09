@@ -77,9 +77,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   }
 
   Future<void> _openSettings() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const AdminSettingsPage()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AdminSettingsPage()));
     _notifyChanged();
   }
 
@@ -193,7 +193,7 @@ class _AdminHeader extends StatelessWidget {
         children: [
           const BrandMark(size: 34),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -264,7 +264,7 @@ class _AdminHeader extends StatelessWidget {
                   break;
               }
             },
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem(
                 value: 'refresh',
                 child: ListTile(

@@ -82,9 +82,9 @@ class Bus {
       primaryPhotoUrl: json['primary_photo_url']?.toString(),
       photos: rawPhotos is List
           ? rawPhotos
-              .whereType<Map<String, dynamic>>()
-              .map(BusPhoto.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(BusPhoto.fromJson)
+                .toList()
           : const [],
     );
   }

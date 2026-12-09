@@ -46,8 +46,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
 
   Future<void> _loadDestinations() async {
     try {
-      final destinations =
-          await context.read<AppState>().busService.fetchDestinations();
+      final destinations = await context
+          .read<AppState>()
+          .busService
+          .fetchDestinations();
       if (!mounted) {
         return;
       }
@@ -100,9 +102,9 @@ class _BookingFormPageState extends State<BookingFormPage> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  surface: AppColors.surface,
-                  onSurface: AppColors.text,
-                ),
+              surface: AppColors.surface,
+              onSurface: AppColors.text,
+            ),
           ),
           child: child ?? const SizedBox.shrink(),
         );
@@ -132,12 +134,14 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
 
     try {
-      final result =
-          await context.read<AppState>().bookingService.checkAvailability(
-                busId: widget.bus.id,
-                startDate: range.start,
-                endDate: range.end,
-              );
+      final result = await context
+          .read<AppState>()
+          .bookingService
+          .checkAvailability(
+            busId: widget.bus.id,
+            startDate: range.start,
+            endDate: range.end,
+          );
       if (!mounted) {
         return;
       }
@@ -171,15 +175,17 @@ class _BookingFormPageState extends State<BookingFormPage> {
     setState(() => _submitting = true);
 
     try {
-      final booking =
-          await context.read<AppState>().bookingService.createBooking(
-                busId: widget.bus.id,
-                startDate: range.start,
-                endDate: range.end,
-                pickupPoint: _pickupController.text,
-                destinationId: _destinationId,
-                notes: _notesController.text,
-              );
+      final booking = await context
+          .read<AppState>()
+          .bookingService
+          .createBooking(
+            busId: widget.bus.id,
+            startDate: range.start,
+            endDate: range.end,
+            pickupPoint: _pickupController.text,
+            destinationId: _destinationId,
+            notes: _notesController.text,
+          );
 
       if (!mounted) {
         return;
@@ -251,7 +257,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _range == null
-                              ? const Column(
+                              ? Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
@@ -277,7 +283,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                                   children: [
                                     Text(
                                       '${formatLongDate(_range!.start)} — ${formatLongDate(_range!.end)}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.text,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -286,7 +292,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                                     const SizedBox(height: 2),
                                     Text(
                                       '$_days hari sewa',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.muted,
                                         fontSize: 11.5,
                                       ),
@@ -418,14 +424,14 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Total sewa',
                       style: TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       formatCurrency(_total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -500,7 +506,7 @@ class _BusSummary extends StatelessWidget {
               children: [
                 Text(
                   bus.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -509,10 +515,7 @@ class _BusSummary extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   '${bus.categoryLabel} • ${bus.capacity} kursi',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 11.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 11.5),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -533,10 +536,7 @@ class _BusSummary extends StatelessWidget {
 }
 
 class _AvailabilityBanner extends StatelessWidget {
-  const _AvailabilityBanner({
-    required this.checking,
-    required this.available,
-  });
+  const _AvailabilityBanner({required this.checking, required this.available});
 
   final bool checking;
   final bool? available;
@@ -544,7 +544,7 @@ class _AvailabilityBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (checking) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           children: [
@@ -625,7 +625,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         color: AppColors.text,
         fontSize: 14,
         fontWeight: FontWeight.w700,

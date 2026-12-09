@@ -64,8 +64,10 @@ class _BookingsPageState extends State<BookingsPage> {
     }
 
     try {
-      final bookings =
-          await context.read<AppState>().bookingService.fetchBookings();
+      final bookings = await context
+          .read<AppState>()
+          .bookingService
+          .fetchBookings();
       if (!mounted) {
         return;
       }
@@ -83,8 +85,9 @@ class _BookingsPageState extends State<BookingsPage> {
       }
       setState(() {
         _loading = false;
-        _error =
-            error is ApiException ? error.message : 'Pesanan gagal dimuat.';
+        _error = error is ApiException
+            ? error.message
+            : 'Pesanan gagal dimuat.';
       });
     }
   }
@@ -134,10 +137,7 @@ class _BookingsPageState extends State<BookingsPage> {
           ),
         ],
       ),
-      body: AuroraBackground(
-        accent: accent,
-        child: _buildBody(context),
-      ),
+      body: AuroraBackground(accent: accent, child: _buildBody(context)),
     );
   }
 
@@ -153,16 +153,12 @@ class _BookingsPageState extends State<BookingsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.cloud_off_rounded,
-                size: 44,
-                color: AppColors.muted,
-              ),
+              Icon(Icons.cloud_off_rounded, size: 44, color: AppColors.muted),
               const SizedBox(height: 14),
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -179,8 +175,7 @@ class _BookingsPageState extends State<BookingsPage> {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: 'Belum ada pesanan',
-        message:
-            'Pesanan yang Anda buat akan muncul di sini beserta status pembayarannya.',
+        message: 'Pesanan yang Anda buat akan muncul di sini beserta status pembayarannya.',
         actionLabel: widget.onOpenBuses == null ? null : 'Cari armada',
         onAction: widget.onOpenBuses,
       );
@@ -215,9 +210,7 @@ class _BookingsPageState extends State<BookingsPage> {
                   ),
                   selectedColor: accent,
                   backgroundColor: AppColors.card,
-                  side: BorderSide(
-                    color: selected ? accent : AppColors.border,
-                  ),
+                  side: BorderSide(color: selected ? accent : AppColors.border),
                   showCheckmark: false,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
@@ -228,7 +221,7 @@ class _BookingsPageState extends State<BookingsPage> {
           ),
           const SizedBox(height: 16),
           if (visible.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 60),
               child: Center(
                 child: Text(
@@ -293,7 +286,8 @@ class _BookingCard extends StatelessWidget {
                       child: SizedBox(
                         width: 72,
                         height: 60,
-                        child: (booking.bus?.primaryPhotoUrl == null ||
+                        child:
+                            (booking.bus?.primaryPhotoUrl == null ||
                                 booking.bus!.primaryPhotoUrl!.isEmpty)
                             ? Container(
                                 color: AppColors.cardAlt,
@@ -318,7 +312,7 @@ class _BookingCard extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   booking.bus?.name ?? 'Armada',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.text,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -335,7 +329,7 @@ class _BookingCard extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             booking.code,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.muted,
                               fontSize: 10.5,
                               letterSpacing: 0.3,
@@ -344,7 +338,7 @@ class _BookingCard extends StatelessWidget {
                           const SizedBox(height: 5),
                           Text(
                             '${formatShortDate(booking.startDate)} — ${formatShortDate(booking.endDate)} • ${booking.days} hari',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.muted,
                               fontSize: 11,
                             ),
@@ -364,7 +358,7 @@ class _BookingCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Total',
                             style: TextStyle(
                               color: AppColors.muted,
@@ -374,7 +368,7 @@ class _BookingCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             formatCurrency(booking.totalPrice),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.text,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -400,7 +394,7 @@ class _BookingCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               formatCurrency(booking.nextPaymentAmount),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.text,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -417,7 +411,7 @@ class _BookingCard extends StatelessWidget {
                           children: [
                             Text(
                               'Menunggu verifikasi ${pendingPayment.typeLabel}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.warning,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
@@ -426,7 +420,7 @@ class _BookingCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               formatCurrency(pendingPayment.amount),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.text,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -453,7 +447,7 @@ class _BookingCard extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(width: 6),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
                       color: AppColors.muted,

@@ -6,10 +6,7 @@ class BusService {
 
   final ApiClient _client;
 
-  Future<List<Bus>> fetchBuses({
-    String? search,
-    String? category,
-  }) async {
+  Future<List<Bus>> fetchBuses({String? search, String? category}) async {
     final json = await _client.get(
       '/buses',
       query: {

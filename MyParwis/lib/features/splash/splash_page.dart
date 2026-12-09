@@ -41,7 +41,7 @@ class SplashPage extends StatelessWidget {
                   const Spacer(flex: 3),
                   const BrandMark(size: 88),
                   const SizedBox(height: 28),
-                  const Text(
+                  Text(
                     'MyParwis',
                     style: TextStyle(
                       fontSize: 36,
@@ -54,7 +54,7 @@ class SplashPage extends StatelessWidget {
                   Text(
                     settings,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
                       color: AppColors.muted,
@@ -70,7 +70,7 @@ class SplashPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
+                  Text(
                     'Menyiapkan perjalanan Anda...',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
@@ -86,11 +86,7 @@ class SplashPage extends StatelessWidget {
 }
 
 class _Glow extends StatelessWidget {
-  const _Glow({
-    required this.color,
-    required this.size,
-    this.opacity = 0.16,
-  });
+  const _Glow({required this.color, required this.size, this.opacity = 0.16});
 
   final Color color;
   final double size;
@@ -104,10 +100,7 @@ class _Glow extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
-          colors: [
-            color.withOpacity(opacity),
-            color.withOpacity(0),
-          ],
+          colors: [color.withOpacity(opacity), color.withOpacity(0)],
         ),
       ),
     );

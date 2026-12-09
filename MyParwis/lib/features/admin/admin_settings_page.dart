@@ -6,6 +6,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
 import '../../models/admin.dart';
+import '../../shared/widgets/appearance_sheet.dart';
 import '../../state/app_state.dart';
 import 'widgets/admin_widgets.dart';
 
@@ -71,8 +72,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     });
 
     try {
-      final settings =
-          await context.read<AppState>().adminService.fetchSettings();
+      final settings = await context
+          .read<AppState>()
+          .adminService
+          .fetchSettings();
       if (!mounted) {
         return;
       }
@@ -84,8 +87,9 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
       }
       setState(() {
         _loading = false;
-        _error =
-            error is ApiException ? error.message : 'Pengaturan gagal dimuat.';
+        _error = error is ApiException
+            ? error.message
+            : 'Pengaturan gagal dimuat.';
       });
     }
   }
@@ -135,8 +139,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     setState(() => _saving = true);
 
     try {
-      final updated =
-          await context.read<AppState>().adminService.updateSettings(settings);
+      final updated = await context
+          .read<AppState>()
+          .adminService
+          .updateSettings(settings);
       if (!mounted) {
         return;
       }
@@ -173,10 +179,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
       ),
-      body: AuroraBackground(
-        accent: accent,
-        child: _buildBody(),
-      ),
+      body: AuroraBackground(accent: accent, child: _buildBody()),
     );
   }
 
@@ -282,9 +285,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     decoration: BoxDecoration(
                       color: _previewAccent,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.25),
-                      ),
+                      border: Border.all(color: Colors.white.withOpacity(0.25)),
                       boxShadow: [
                         BoxShadow(
                           color: _previewAccent.withOpacity(0.4),
@@ -348,6 +349,15 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                     ),
                   );
                 }).toList(),
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () => showAppearanceSheet(context),
+                  icon: const Icon(Icons.contrast_rounded, size: 17),
+                  label: const Text('Atur tema terang/gelap di perangkat'),
+                ),
               ),
             ],
           ),
@@ -418,7 +428,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                 : const Text('Simpan perubahan'),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Perubahan warna aksen langsung diterapkan setelah disimpan.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, fontSize: 10.5),
@@ -467,7 +477,7 @@ class _SectionCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
@@ -476,7 +486,7 @@ class _SectionCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             caption,
-            style: const TextStyle(color: AppColors.muted, fontSize: 10.5),
+            style: TextStyle(color: AppColors.muted, fontSize: 10.5),
           ),
           const SizedBox(height: 14),
           ...children,

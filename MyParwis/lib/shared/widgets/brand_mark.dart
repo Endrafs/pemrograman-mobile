@@ -23,10 +23,7 @@ class BrandMark extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            accent,
-            Color.lerp(accent, Colors.white, 0.18) ?? accent,
-          ],
+          colors: [accent, Color.lerp(accent, Colors.white, 0.18) ?? accent],
         ),
         borderRadius: BorderRadius.circular(size * 0.3),
         boxShadow: [

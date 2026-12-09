@@ -68,8 +68,10 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
     }
 
     try {
-      final payments =
-          await context.read<AppState>().adminService.fetchPayments();
+      final payments = await context
+          .read<AppState>()
+          .adminService
+          .fetchPayments();
       if (!mounted) {
         return;
       }
@@ -131,10 +133,8 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: AppColors.card,
-      builder: (context) => AdminPaymentSheet(
-        payment: payment,
-        onChanged: widget.onChanged,
-      ),
+      builder: (context) =>
+          AdminPaymentSheet(payment: payment, onChanged: widget.onChanged),
     );
   }
 
@@ -159,7 +159,7 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Verifikasi Pembayaran',
                 style: TextStyle(
                   color: AppColors.text,
@@ -171,10 +171,7 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
               const SizedBox(height: 3),
               Text(
                 '${_payments.length} pembayaran terdaftar',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 10.5,
-                ),
+                style: TextStyle(color: AppColors.muted, fontSize: 10.5),
               ),
             ],
           ),
@@ -235,23 +232,22 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
             const AdminEmptyPanel(
               icon: Icons.account_balance_wallet_outlined,
               title: 'Tidak ada pembayaran',
-              message:
-                  'Belum ada pembayaran yang cocok dengan pencarian atau filter ini.',
+              message: 'Belum ada pembayaran yang cocok dengan pencarian atau filter ini.',
             )
           else
             ...visible.asMap().entries.map(
-                  (entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: 9),
-                    child: AdminReveal(
-                      delay: (entry.key * 45).clamp(0, 270),
-                      offset: 10,
-                      child: _AdminPaymentCard(
-                        payment: entry.value,
-                        onTap: () => _openDetail(entry.value),
-                      ),
-                    ),
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: AdminReveal(
+                  delay: (entry.key * 45).clamp(0, 270),
+                  offset: 10,
+                  child: _AdminPaymentCard(
+                    payment: entry.value,
+                    onTap: () => _openDetail(entry.value),
                   ),
                 ),
+              ),
+            ),
         ],
       ),
     );
@@ -290,7 +286,7 @@ class _PaymentSummary extends StatelessWidget {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -300,10 +296,7 @@ class _PaymentSummary extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 9.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 9.5),
                 ),
               ],
             ),
@@ -358,7 +351,7 @@ class _AdminPaymentCard extends StatelessWidget {
                   children: [
                     Text(
                       payment.booking?.customer?.name ?? 'Pelanggan',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -367,10 +360,7 @@ class _AdminPaymentCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${payment.booking?.code ?? '-'} • ${payment.typeLabel}',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 10.5,
-                      ),
+                      style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                     ),
                   ],
                 ),
@@ -386,7 +376,7 @@ class _AdminPaymentCard extends StatelessWidget {
             children: [
               Text(
                 formatCurrency(payment.amount),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -396,10 +386,7 @@ class _AdminPaymentCard extends StatelessWidget {
               if (payment.createdAt != null)
                 Text(
                   formatShortDate(payment.createdAt!),
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                 ),
               const SizedBox(width: 8),
               AdminPillAction(
@@ -461,10 +448,10 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
     }
 
     await _process(
-      () => context
-          .read<AppState>()
-          .adminService
-          .rejectPayment(_payment.id, note.trim()),
+      () => context.read<AppState>().adminService.rejectPayment(
+        _payment.id,
+        note.trim(),
+      ),
       'Pembayaran ditolak.',
     );
   }
@@ -564,7 +551,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                     children: [
                       Text(
                         '${_payment.typeLabel} • ${_payment.booking?.code ?? '-'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -573,7 +560,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                       const SizedBox(height: 2),
                       Text(
                         _payment.booking?.customer?.name ?? 'Pelanggan',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: 11.5,
                         ),
@@ -612,7 +599,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: proofUrl == null || proofUrl.isEmpty
-                        ? const Column(
+                        ? Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
@@ -636,7 +623,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                             placeholder: (context, url) => const Center(
                               child: CircularProgressIndicator(),
                             ),
-                            errorWidget: (context, url, error) => const Column(
+                            errorWidget: (context, url, error) => Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
@@ -659,7 +646,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                 ),
                 if (proofUrl != null && proofUrl.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Ketuk gambar untuk memperbesar.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.muted, fontSize: 10),
@@ -679,10 +666,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                         label: 'Jumlah',
                         value: formatCurrency(_payment.amount),
                       ),
-                      AdminInfoRow(
-                        label: 'Jenis',
-                        value: _payment.typeLabel,
-                      ),
+                      AdminInfoRow(label: 'Jenis', value: _payment.typeLabel),
                       AdminInfoRow(
                         label: 'Total pesanan',
                         value: formatCurrency(
@@ -716,16 +700,18 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: (_payment.isRejected
-                              ? AppColors.danger
-                              : AppColors.warning)
-                          .withOpacity(0.08),
+                      color:
+                          (_payment.isRejected
+                                  ? AppColors.danger
+                                  : AppColors.warning)
+                              .withOpacity(0.08),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: (_payment.isRejected
-                                ? AppColors.danger
-                                : AppColors.warning)
-                            .withOpacity(0.25),
+                        color:
+                            (_payment.isRejected
+                                    ? AppColors.danger
+                                    : AppColors.warning)
+                                .withOpacity(0.25),
                       ),
                     ),
                     child: Column(
@@ -746,7 +732,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                         const SizedBox(height: 4),
                         Text(
                           _payment.note!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.text,
                             fontSize: 12,
                             height: 1.5,
@@ -794,8 +780,10 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                             flex: 2,
                             child: FilledButton.icon(
                               onPressed: _approve,
-                              icon:
-                                  const Icon(Icons.verified_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.verified_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Setujui pembayaran'),
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.success,
@@ -847,7 +835,7 @@ class _RejectPaymentDialogState extends State<_RejectPaymentDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Pelanggan akan melihat alasan penolakan ini dan dapat mengunggah ulang bukti pembayaran.',
             style: TextStyle(color: AppColors.muted, fontSize: 12),
           ),

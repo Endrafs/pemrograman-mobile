@@ -1,5 +1,11 @@
 # Panel Admin MyParwis
 
+> Proyek ini punya dua panel admin:
+> - **Filament V3** (web) di `http://127.0.0.1:8001/admin` — untuk operasional berbasis browser.
+> - **Panel admin di aplikasi Flutter** — dijelaskan di dokumen ini.
+>
+> Keduanya memakai database dan model yang sama.
+
 Panel admin Flutter kini terhubung ke API nyata dan memakai bahasa visual yang sama
 dengan aplikasi pelanggan: Pure Black AMOLED, Plus Jakarta Sans, liquid glass, aurora
 background, dan floating navigation. Tata letaknya mengikuti frame Figma MyParwisID

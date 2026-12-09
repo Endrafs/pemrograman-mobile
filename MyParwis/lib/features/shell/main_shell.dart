@@ -22,10 +22,7 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _pages = [
-      HomePage(
-        onOpenBuses: () => _select(1),
-        onOpenProfile: () => _select(3),
-      ),
+      HomePage(onOpenBuses: () => _select(1), onOpenProfile: () => _select(3)),
       const BusListPage(),
       BookingsPage(onOpenBuses: () => _select(1)),
       const ProfilePage(),

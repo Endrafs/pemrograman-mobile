@@ -13,10 +13,7 @@ class AdminService {
     return AdminDashboard.fromJson(_dataMap(json));
   }
 
-  Future<List<Booking>> fetchBookings({
-    String? status,
-    String? search,
-  }) async {
+  Future<List<Booking>> fetchBookings({String? status, String? search}) async {
     final json = await _client.get(
       '/admin/bookings',
       query: {
@@ -51,9 +48,7 @@ class AdminService {
   Future<Booking> cancelBooking(String code, {String? note}) async {
     final json = await _client.post(
       '/admin/bookings/$code/cancel',
-      body: {
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      },
+      body: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
     );
     return Booking.fromJson(_dataMap(json));
   }
@@ -105,6 +100,27 @@ class AdminService {
 
   Future<void> deleteBus(int id) async {
     await _client.delete('/admin/buses/$id');
+  }
+
+  Future<Bus> uploadBusPhoto(
+    int busId, {
+    required String fileName,
+    required List<int> bytes,
+    bool isPrimary = false,
+  }) async {
+    final json = await _client.postMultipart(
+      '/admin/buses/$busId/photos',
+      fields: {if (isPrimary) 'is_primary': '1'},
+      fileField: 'photo',
+      fileName: fileName,
+      fileBytes: bytes,
+    );
+    return Bus.fromJson(_dataMap(json));
+  }
+
+  Future<Bus> deleteBusPhoto(int busId, int photoId) async {
+    final json = await _client.delete('/admin/buses/$busId/photos/$photoId');
+    return Bus.fromJson(_dataMap(json));
   }
 
   Future<AdminSettings> fetchSettings() async {

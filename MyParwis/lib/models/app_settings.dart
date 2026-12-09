@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_colors.dart';
-
 class BankInfo {
-  const BankInfo({
-    this.name,
-    this.accountNumber,
-    this.accountName,
-  });
+  const BankInfo({this.name, this.accountNumber, this.accountName});
 
   final String? name;
   final String? accountNumber;
@@ -58,11 +52,18 @@ class AppSettings {
 
   static const String defaultAccentHex = '#7C3AED';
 
-  Color get accent {
-    final cleaned = accentHex.replaceAll('#', '').trim();
+  Color get accent => colorFromHex(accentHex);
+
+  /// Mengubah `#RRGGBB` / `#AARRGGBB` menjadi [Color]. Nilai yang tidak valid
+  /// dikembalikan ke aksen bawaan agar tema tidak pernah crash.
+  static Color colorFromHex(
+    String hex, {
+    Color fallback = const Color(0xFF7C3AED),
+  }) {
+    final cleaned = hex.replaceAll('#', '').trim();
     final value = int.tryParse(cleaned, radix: 16);
     if (value == null) {
-      return AppColors.violet;
+      return fallback;
     }
     if (cleaned.length == 6) {
       return Color(0xFF000000 | value);
@@ -70,14 +71,18 @@ class AppSettings {
     if (cleaned.length == 8) {
       return Color(value);
     }
-    return AppColors.violet;
+    return fallback;
+  }
+
+  static bool isValidHex(String hex) {
+    final cleaned = hex.replaceAll('#', '').trim();
+    return RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(cleaned);
   }
 
   static const AppSettings fallback = AppSettings(
     companyName: 'MyParwis',
     tagline: 'Sewa Bus Pariwisata Nyaman & Terpercaya',
-    description:
-        'MyParwis menyediakan armada bus pariwisata berkualitas dengan fasilitas modern.',
+    description: 'MyParwis menyediakan armada bus pariwisata berkualitas dengan fasilitas modern.',
     accentHex: defaultAccentHex,
     dpPercentage: 50,
     bank: BankInfo(

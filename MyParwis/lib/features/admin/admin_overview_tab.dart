@@ -58,8 +58,10 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
     }
 
     try {
-      final dashboard =
-          await context.read<AppState>().adminService.fetchDashboard();
+      final dashboard = await context
+          .read<AppState>()
+          .adminService
+          .fetchDashboard();
       if (!mounted) {
         return;
       }
@@ -111,7 +113,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
               children: [
                 Text(
                   'Halo, ${user?.firstName ?? 'Admin'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
@@ -122,10 +124,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                 const SizedBox(height: 5),
                 Text(
                   'Panel Administrator MyParwis • ${formatLongDateWithDay(DateTime.now())}',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10.5,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                 ),
               ],
             ),
@@ -277,8 +276,9 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                   caption: dashboard.pendingPayments.isEmpty
                       ? 'Semua pembayaran sudah diproses'
                       : '${dashboard.pendingPayments.length} pembayaran menunggu',
-                  actionLabel:
-                      dashboard.pendingPayments.isEmpty ? null : 'Lihat semua',
+                  actionLabel: dashboard.pendingPayments.isEmpty
+                      ? null
+                      : 'Lihat semua',
                   onAction: () => widget.onSelectTab(3),
                 ),
                 const SizedBox(height: 10),
@@ -289,7 +289,9 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                     message: 'Semua bukti pembayaran sudah diverifikasi admin.',
                   )
                 else
-                  ...dashboard.pendingPayments.take(3).map(
+                  ...dashboard.pendingPayments
+                      .take(3)
+                      .map(
                         (payment) => Padding(
                           padding: const EdgeInsets.only(bottom: 9),
                           child: _VerificationCard(
@@ -360,13 +362,13 @@ class _OperationalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.monitor_heart_outlined,
                 size: 16,
                 color: AppColors.muted,
               ),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Status Operasional Armada',
                   maxLines: 1,
@@ -380,10 +382,7 @@ class _OperationalCard extends StatelessWidget {
               ),
               Text(
                 '$totalBuses unit',
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 9.5,
-                ),
+                style: TextStyle(color: AppColors.muted, fontSize: 9.5),
               ),
             ],
           ),
@@ -435,10 +434,7 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.muted, fontSize: 9.5),
-        ),
+        Text(label, style: TextStyle(color: AppColors.muted, fontSize: 9.5)),
       ],
     );
   }
@@ -474,7 +470,7 @@ class _VerificationCard extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -485,20 +481,13 @@ class _VerificationCard extends StatelessWidget {
                   '${payment.booking?.code ?? 'Pembayaran #${payment.id}'} • ${formatCurrency(payment.amount)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          AdminPillAction(
-            label: 'Periksa',
-            color: accent,
-            onTap: onTap,
-          ),
+          AdminPillAction(label: 'Periksa', color: accent, onTap: onTap),
         ],
       ),
     );
@@ -523,10 +512,7 @@ class _InitialAvatar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            accent,
-            Color.lerp(accent, Colors.white, 0.2) ?? accent,
-          ],
+          colors: [accent, Color.lerp(accent, Colors.white, 0.2) ?? accent],
         ),
         shape: BoxShape.circle,
         boxShadow: [
@@ -571,7 +557,7 @@ class _RecentBookingCard extends StatelessWidget {
                   booking.customer?.name ?? 'Pelanggan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.text,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -588,21 +574,14 @@ class _RecentBookingCard extends StatelessWidget {
           const SizedBox(height: 5),
           Row(
             children: [
-              const Icon(
-                Icons.event_rounded,
-                size: 12,
-                color: AppColors.muted,
-              ),
+              Icon(Icons.event_rounded, size: 12, color: AppColors.muted),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   '${booking.code} • ${formatShortDate(booking.startDate)} — ${formatShortDate(booking.endDate)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 10),
                 ),
               ),
             ],
@@ -612,17 +591,14 @@ class _RecentBookingCard extends StatelessWidget {
             children: [
               Text(
                 formatCurrency(booking.totalPrice),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const Spacer(),
-              AdminPillAction(
-                label: 'Detail',
-                onTap: onTap,
-              ),
+              AdminPillAction(label: 'Detail', onTap: onTap),
             ],
           ),
         ],

@@ -37,7 +37,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                 const SizedBox(height: 40),
                 const BrandMark(size: 64),
                 const SizedBox(height: 24),
-                const Text(
+                Text(
                   'Login Admin',
                   style: TextStyle(
                     color: AppColors.text,
@@ -50,10 +50,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                 const SizedBox(height: 16),
                 Text(
                   'Panel Admin MyParwis',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
@@ -125,21 +122,18 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   onPressed: () {
                     // TODO: Forgot password
                   },
-                  child: const Text(
+                  child: Text(
                     'Lupa Password?',
                     style: TextStyle(color: AppColors.muted),
                   ),
                 ),
                 const SizedBox(height: 32),
-                const Text(
+                Text(
                   'Akun Demo',
-                  style: TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
-                const Text(
+                Text(
                   'admin@myparwis.test / password',
                   style: TextStyle(
                     color: AppColors.text,

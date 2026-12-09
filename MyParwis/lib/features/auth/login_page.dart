@@ -98,10 +98,12 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showStatusSnackBar(String message, {required bool connected}) {
-    final foreground =
-        connected ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5);
-    final background =
-        connected ? const Color(0xFF0E2A19) : const Color(0xFF351114);
+    final foreground = connected
+        ? const Color(0xFF86EFAC)
+        : const Color(0xFFFCA5A5);
+    final background = connected
+        ? const Color(0xFF0E2A19)
+        : const Color(0xFF351114);
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -154,7 +156,7 @@ class _LoginPageState extends State<LoginPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'HP fisik via USB: aktifkan adb reverse lalu pakai '
                       'http://127.0.0.1:8000/api. Via Wi-Fi: gunakan IP '
                       'komputer dan pastikan satu jaringan.',
@@ -191,7 +193,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 12),
                     Text(
                       AppConfig.physicalDeviceHint,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 10.5,
                         height: 1.4,
@@ -200,10 +202,27 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 6),
                     InkWell(
                       onTap: () {
+                        controller.text = 'http://127.0.0.1:8000/api';
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          'Gunakan alamat USB/adb reverse (127.0.0.1)',
+                          style: TextStyle(
+                            color: AppColors.violetLight,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () {
                         controller.text = 'http://10.0.2.2:8000/api';
                       },
                       borderRadius: BorderRadius.circular(10),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(vertical: 6),
                         child: Text(
                           'Gunakan alamat emulator (10.0.2.2)',
@@ -232,9 +251,7 @@ class _LoginPageState extends State<LoginPage> {
                   }
 
                   try {
-                    final saved = await state.updateApiBaseUrl(
-                      controller.text,
-                    );
+                    final saved = await state.updateApiBaseUrl(controller.text);
                     if (dialogContext.mounted) {
                       Navigator.of(dialogContext).pop(saved);
                     }
@@ -309,9 +326,7 @@ class _LoginPageState extends State<LoginPage> {
                         const SizedBox(height: 40),
                         Text(
                           'Selamat datang kembali',
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineMedium
+                          style: Theme.of(context).textTheme.headlineMedium
                               ?.copyWith(color: AppColors.text),
                         ),
                         const SizedBox(height: 10),
@@ -421,8 +436,9 @@ class _LoginPageState extends State<LoginPage> {
                           children: [
                             TextButton.icon(
                               key: const Key('login_check_connection'),
-                              onPressed:
-                                  _checkingConnection ? null : _checkConnection,
+                              onPressed: _checkingConnection
+                                  ? null
+                                  : _checkConnection,
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.muted,
                                 textStyle: const TextStyle(
@@ -438,14 +454,17 @@ class _LoginPageState extends State<LoginPage> {
                                         strokeWidth: 2,
                                       ),
                                     )
-                                  : const Icon(Icons.wifi_tethering_rounded,
-                                      size: 16),
+                                  : const Icon(
+                                      Icons.wifi_tethering_rounded,
+                                      size: 16,
+                                    ),
                               label: const Text('Tes koneksi server'),
                             ),
                             TextButton.icon(
                               key: const Key('login_server_settings'),
-                              onPressed:
-                                  _submitting ? null : _openServerSettings,
+                              onPressed: _submitting
+                                  ? null
+                                  : _openServerSettings,
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.muted,
                                 textStyle: const TextStyle(
@@ -463,7 +482,7 @@ class _LoginPageState extends State<LoginPage> {
                           'Server: ${state.apiBaseUrl}',
                           key: const Key('login_server_url'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 10.5,
                             height: 1.35,
@@ -474,7 +493,7 @@ class _LoginPageState extends State<LoginPage> {
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               'Belum punya akun?',
                               style: TextStyle(
                                 color: AppColors.muted,
@@ -485,10 +504,10 @@ class _LoginPageState extends State<LoginPage> {
                               onPressed: _submitting
                                   ? null
                                   : () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => const RegisterPage(),
-                                        ),
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => const RegisterPage(),
                                       ),
+                                    ),
                               style: TextButton.styleFrom(
                                 foregroundColor: accent,
                                 textStyle: const TextStyle(
@@ -580,7 +599,7 @@ class _DemoAccountCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

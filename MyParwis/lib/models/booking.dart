@@ -1,4 +1,5 @@
 import 'app_settings.dart';
+import 'midtrans_simulation.dart';
 
 class BookingPayment {
   const BookingPayment({
@@ -9,9 +10,15 @@ class BookingPayment {
     required this.amountLabel,
     required this.status,
     required this.statusLabel,
+    this.provider = 'manual',
+    this.providerLabel = 'Transfer Manual',
+    this.providerOrderId,
+    this.snapToken,
+    this.snapRedirectUrl,
     this.proofUrl,
     this.note,
     this.verifiedAt,
+    this.paidAt,
     this.createdAt,
   });
 
@@ -22,14 +29,21 @@ class BookingPayment {
   final String amountLabel;
   final String status;
   final String statusLabel;
+  final String provider;
+  final String providerLabel;
+  final String? providerOrderId;
+  final String? snapToken;
+  final String? snapRedirectUrl;
   final String? proofUrl;
   final String? note;
   final DateTime? verifiedAt;
+  final DateTime? paidAt;
   final DateTime? createdAt;
 
   bool get isUnverified => status == 'unverified';
   bool get isApproved => status == 'approved';
   bool get isRejected => status == 'rejected';
+  bool get isMidtrans => provider == 'midtrans';
 
   factory BookingPayment.fromJson(Map<String, dynamic> json) {
     return BookingPayment(
@@ -40,10 +54,58 @@ class BookingPayment {
       amountLabel: json['amount_label']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       statusLabel: json['status_label']?.toString() ?? '',
+      provider: json['provider']?.toString() ?? 'manual',
+      providerLabel: json['provider_label']?.toString() ?? 'Transfer Manual',
+      providerOrderId: _nullable(json['provider_order_id']),
+      snapToken: _nullable(json['snap_token']),
+      snapRedirectUrl: _nullable(json['snap_redirect_url']),
       proofUrl: _nullable(json['proof_url']),
       note: _nullable(json['note']),
       verifiedAt: _date(json['verified_at']),
+      paidAt: _date(json['paid_at']),
       createdAt: _date(json['created_at']),
+    );
+  }
+}
+
+class SnapPayment {
+  const SnapPayment({
+    required this.provider,
+    required this.mode,
+    required this.configured,
+    this.token,
+    this.redirectUrl,
+    this.payment,
+    this.simulation,
+  });
+
+  final String provider;
+  final String mode;
+  final bool configured;
+  final String? token;
+  final String? redirectUrl;
+  final BookingPayment? payment;
+  final MidtransSimulation? simulation;
+
+  bool get isSimulation => mode == 'simulation' || !configured;
+  bool get isSandbox => mode == 'sandbox';
+
+  factory SnapPayment.fromJson(Map<String, dynamic> json) {
+    final rawPayment = json['payment'];
+    final rawSimulation = json['simulation'];
+
+    return SnapPayment(
+      provider: json['provider']?.toString() ?? 'midtrans',
+      mode: json['mode']?.toString() ?? 'simulation',
+      configured: json['configured'] == true,
+      token: _nullable(json['snap_token']),
+      redirectUrl: _nullable(json['redirect_url']),
+      payment: rawPayment is Map<String, dynamic>
+          ? BookingPayment.fromJson(rawPayment)
+          : null,
+      simulation: rawSimulation is Map<String, dynamic>
+          ? MidtransSimulation.fromJson(rawSimulation)
+          : null,
     );
   }
 }
@@ -229,11 +291,11 @@ class Booking {
   final DateTime? createdAt;
 
   bool get isActive => const [
-        'pending',
-        'waiting_verification',
-        'confirmed',
-        'on_trip',
-      ].contains(status);
+    'pending',
+    'waiting_verification',
+    'confirmed',
+    'on_trip',
+  ].contains(status);
 
   String? get nextPaymentLabel {
     switch (nextPaymentType) {
@@ -274,15 +336,15 @@ class Booking {
       canBeCancelled: json['can_be_cancelled'] == true,
       payments: rawPayments is List
           ? rawPayments
-              .whereType<Map<String, dynamic>>()
-              .map(BookingPayment.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(BookingPayment.fromJson)
+                .toList()
           : const [],
       statusHistories: rawHistories is List
           ? rawHistories
-              .whereType<Map<String, dynamic>>()
-              .map(BookingStatusEntry.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(BookingStatusEntry.fromJson)
+                .toList()
           : const [],
       paymentInstructions: PaymentInstructions.fromJson(
         json['payment_instructions'] is Map<String, dynamic>
@@ -298,9 +360,7 @@ class Booking {
             )
           : null,
       customer: json['customer'] is Map<String, dynamic>
-          ? BookingCustomer.fromJson(
-              json['customer'] as Map<String, dynamic>,
-            )
+          ? BookingCustomer.fromJson(json['customer'] as Map<String, dynamic>)
           : null,
       notes: _nullable(json['notes']),
       nextPaymentType: _nullable(json['next_payment_type']),
@@ -310,10 +370,7 @@ class Booking {
 }
 
 class BusAvailability {
-  const BusAvailability({
-    required this.available,
-    required this.days,
-  });
+  const BusAvailability({required this.available, required this.days});
 
   final bool available;
   final int days;

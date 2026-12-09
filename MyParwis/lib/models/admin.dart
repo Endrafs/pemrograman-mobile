@@ -60,15 +60,15 @@ class AdminDashboard {
       ),
       recentBookings: recent is List
           ? recent
-              .whereType<Map<String, dynamic>>()
-              .map(Booking.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(Booking.fromJson)
+                .toList()
           : const [],
       pendingPayments: pending is List
           ? pending
-              .whereType<Map<String, dynamic>>()
-              .map(AdminPayment.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(AdminPayment.fromJson)
+                .toList()
           : const [],
     );
   }

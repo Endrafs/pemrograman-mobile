@@ -61,9 +61,9 @@ class _BusListPageState extends State<BusListPage> {
 
     try {
       final buses = await context.read<AppState>().busService.fetchBuses(
-            search: _query,
-            category: _category,
-          );
+        search: _query,
+        category: _category,
+      );
       if (!mounted) {
         return;
       }
@@ -107,9 +107,8 @@ class _BusListPageState extends State<BusListPage> {
   }
 
   void _openDetail(Bus bus) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => BusDetailPage(bus: bus)),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => BusDetailPage(bus: bus)));
   }
 
   @override
@@ -191,8 +190,9 @@ class _BusListPageState extends State<BusListPage> {
                     selectedColor: accent.withOpacity(0.18),
                     backgroundColor: AppColors.card,
                     side: BorderSide(
-                      color:
-                          selected ? accent.withOpacity(0.5) : AppColors.border,
+                      color: selected
+                          ? accent.withOpacity(0.5)
+                          : AppColors.border,
                     ),
                     labelStyle: TextStyle(
                       color: selected ? accent : AppColors.muted,
