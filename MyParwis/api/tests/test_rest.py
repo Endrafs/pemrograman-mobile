@@ -1,6 +1,29 @@
 from __future__ import annotations
 
-from conftest import admin_token, auth_headers, create_booking, register
+from conftest import (
+    admin_token,
+    auth_headers,
+    create_booking,
+    register,
+    tomorrow,
+)
+
+from app import serializers
+from app.config import settings
+
+
+def test_media_urls_follow_request_host():
+    original = settings.public_base_url
+    object.__setattr__(settings, "public_base_url", "http://localhost:8000")
+    token = serializers.set_request_base_url("http://192.168.1.50:8000")
+
+    try:
+        assert serializers.storage_url("bus-logos/logo.png") == (
+            "http://192.168.1.50:8000/storage/bus-logos/logo.png"
+        )
+    finally:
+        serializers.reset_request_base_url(token)
+        object.__setattr__(settings, "public_base_url", original)
 
 
 def test_health_settings_and_catalog(client):
@@ -19,7 +42,7 @@ def test_health_settings_and_catalog(client):
     assert bus["price_label"] == "Rp1.000.000"
     assert bus["facilities"] == ["AC", "WiFi", "Toilet"]
 
-    filtered = client.get("/api/buses", params={"min_capacity": 50})
+    filtered = client.get("/api/buses", params={"min_capacity": 51})
     assert filtered.json()["data"] == []
 
     detail = client.get("/api/buses/1")
@@ -188,10 +211,20 @@ def test_admin_bus_photo_and_settings(client):
         json={
             "name": "Bus Baru",
             "plate_number": "D 9999 AB",
-            "category": "premium",
-            "capacity": 20,
+            "category": "big_bus",
+            "capacity": 50,
+            "unit_count": 2,
             "facilities": ["AC", "  ", "TV"],
-            "description": "Unit premium",
+            "description": "Unit big bus",
+            "address": "Jl. Uji No. 1",
+            "whatsapp": "081200000001",
+            "instagram": "@busbaru",
+            "email": "busbaru@gmail.com",
+            "facebook": "Bus Baru",
+            "official_link": "https://busbaru.example.com",
+            "video_url": "https://youtube.com/watch?v=abc",
+            "terms": "Harga belum termasuk tol.",
+            "payment_terms": "DP 50% saat booking.",
             "price_per_day": 2_000_000,
             "status": "active",
             "sort_order": 3,
@@ -201,6 +234,11 @@ def test_admin_bus_photo_and_settings(client):
     bus = created.json()["data"]
     assert bus["slug"] == "bus-baru"
     assert bus["facilities"] == ["AC", "TV"]
+    assert bus["seat_count"] == 50
+    assert bus["unit_count"] == 2
+    assert bus["email"] == "busbaru@gmail.com"
+    assert bus["video_url"] == "https://youtube.com/watch?v=abc"
+    assert bus["payment_terms"] == "DP 50% saat booking."
 
     updated = client.put(
         f"/api/admin/buses/{bus['id']}",
@@ -208,17 +246,19 @@ def test_admin_bus_photo_and_settings(client):
         json={
             "name": "Bus Baru",
             "plate_number": "D 9999 AB",
-            "category": "premium",
-            "capacity": 24,
+            "category": "big_bus",
+            "capacity": 59,
+            "unit_count": 2,
             "facilities": ["AC", "TV"],
-            "description": "Unit premium",
+            "description": "Unit big bus",
             "price_per_day": 2_100_000,
             "status": "maintenance",
             "sort_order": 3,
         },
     )
     assert updated.status_code == 200
-    assert updated.json()["data"]["capacity"] == 24
+    assert updated.json()["data"]["capacity"] == 59
+    assert updated.json()["data"]["seat_count"] == 59
     assert updated.json()["data"]["status"] == "maintenance"
 
     photo = client.post(
@@ -245,6 +285,42 @@ def test_admin_bus_photo_and_settings(client):
     )
     assert removed.status_code == 200
     assert removed.json()["data"]["photos"] == []
+
+    video = client.post(
+        f"/api/admin/buses/{bus['id']}/video",
+        headers=auth_headers(token),
+        files={
+            "video": (
+                "bus.mp4",
+                b"\x00\x00\x00\x18ftypmp42" + b"0" * 64,
+                "video/mp4",
+            )
+        },
+    )
+    assert video.status_code == 201, video.text
+    assert video.json()["data"]["video_path_url"]
+
+    video_removed = client.delete(
+        f"/api/admin/buses/{bus['id']}/video", headers=auth_headers(token)
+    )
+    assert video_removed.status_code == 200
+    assert video_removed.json()["data"]["video_path_url"] is None
+
+    logo = client.post(
+        f"/api/admin/buses/{bus['id']}/logo",
+        headers=auth_headers(token),
+        files={"logo": ("logo.png", b"\x89PNG\r\n\x1a\n" + b"0" * 64, "image/png")},
+    )
+    assert logo.status_code == 201, logo.text
+    assert logo.json()["data"]["logo_path"].startswith("bus-logos/")
+    assert logo.json()["data"]["logo_url"]
+
+    logo_removed = client.delete(
+        f"/api/admin/buses/{bus['id']}/logo", headers=auth_headers(token)
+    )
+    assert logo_removed.status_code == 200
+    assert logo_removed.json()["data"]["logo_path"] is None
+    assert logo_removed.json()["data"]["logo_url"] is None
 
     settings = client.put(
         "/api/admin/settings",
@@ -287,3 +363,70 @@ def test_admin_permissions(client):
 
     anonymous = client.get("/api/admin/dashboard")
     assert anonymous.status_code == 401
+
+
+def test_unit_count_limits_parallel_bookings(client):
+    token = admin_token(client)
+    created = client.post(
+        "/api/admin/buses",
+        headers=auth_headers(token),
+        json={
+            "name": "Medium Unit",
+            "category": "medium_bus",
+            "capacity": 30,
+            "unit_count": 2,
+            "facilities": ["AC"],
+            "price_per_day": 1_200_000,
+            "status": "active",
+            "sort_order": 10,
+        },
+    )
+    assert created.status_code == 201, created.text
+    bus_id = created.json()["data"]["id"]
+    assert created.json()["data"]["seat_count"] == 30
+    assert created.json()["data"]["unit_count"] == 2
+
+    first = register(client, "unit1@example.com")
+    second = register(client, "unit2@example.com")
+    create_booking(client, first["token"], bus_id=bus_id)
+    create_booking(client, second["token"], bus_id=bus_id)
+
+    third = register(client, "unit3@example.com")
+    blocked = client.post(
+        "/api/bookings",
+        headers=auth_headers(third["token"]),
+        json={
+            "bus_id": bus_id,
+            "destination_id": 1,
+            "start_date": tomorrow(3),
+            "end_date": tomorrow(4),
+            "pickup_point": "Jl. Merdeka No. 1",
+        },
+    )
+    assert blocked.status_code == 422, blocked.text
+
+    availability = client.get(
+        f"/api/buses/{bus_id}/availability",
+        params={"start_date": tomorrow(3), "end_date": tomorrow(4)},
+    )
+    data = availability.json()["data"]
+    assert data["unit_count"] == 2
+    assert data["booked_units"] == 2
+    assert data["available_units"] == 0
+    assert data["available"] is False
+
+
+def test_admin_rejects_seat_option_outside_category(client):
+    token = admin_token(client)
+    response = client.post(
+        "/api/admin/buses",
+        headers=auth_headers(token),
+        json={
+            "name": "Seat Salah",
+            "category": "medium_bus",
+            "capacity": 50,
+            "price_per_day": 1_000_000,
+            "status": "active",
+        },
+    )
+    assert response.status_code == 422, response.text

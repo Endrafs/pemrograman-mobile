@@ -252,6 +252,42 @@ class AdminController extends Controller
             ->setStatusCode(201);
     }
 
+    public function storeBusLogo(Request $request, Bus $bus): JsonResponse
+    {
+        $request->validate([
+            'logo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+        ], [
+            'logo.required' => 'Pilih logo PO Bus terlebih dahulu.',
+            'logo.image' => 'Logo PO Bus harus berupa gambar.',
+            'logo.mimes' => 'Format logo harus JPG, PNG, atau WEBP.',
+            'logo.max' => 'Ukuran logo maksimal 8 MB.',
+            'logo.uploaded' => 'Logo gagal diunggah. Pastikan ukuran di bawah 8 MB.',
+        ]);
+
+        if ($bus->logo_path) {
+            Storage::disk('public')->delete($bus->logo_path);
+        }
+
+        $bus->update([
+            'logo_path' => $request->file('logo')->store('bus-logos', 'public'),
+        ]);
+
+        return (new BusResource($bus->refresh()->load(['photos', 'primaryPhoto'])))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function destroyBusLogo(Bus $bus): BusResource
+    {
+        if ($bus->logo_path) {
+            Storage::disk('public')->delete($bus->logo_path);
+        }
+
+        $bus->update(['logo_path' => null]);
+
+        return new BusResource($bus->refresh()->load(['photos', 'primaryPhoto']));
+    }
+
     public function updateBus(Request $request, Bus $bus): BusResource
     {
         $bus->update($this->validateBus($request));
@@ -264,13 +300,19 @@ class AdminController extends Controller
         abort_if(
             $bus->bookings()->exists(),
             422,
-            'Armada memiliki riwayat pesanan. Ubah status menjadi nonaktif.',
+            'PO Bus memiliki riwayat pesanan. Ubah status menjadi nonaktif.',
         );
 
         $bus->photos->each(fn (BusPhoto $photo) => Storage::disk('public')->delete($photo->path));
+        if ($bus->video_path) {
+            Storage::disk('public')->delete($bus->video_path);
+        }
+        if ($bus->logo_path) {
+            Storage::disk('public')->delete($bus->logo_path);
+        }
         $bus->delete();
 
-        return response()->json(['message' => 'Armada berhasil dihapus.']);
+        return response()->json(['message' => 'PO Bus berhasil dihapus.']);
     }
 
     public function storeBusPhoto(Request $request, Bus $bus): JsonResponse
@@ -335,9 +377,43 @@ class AdminController extends Controller
     {
         if ($photo->bus_id !== $bus->id) {
             throw ValidationException::withMessages([
-                'photo' => 'Foto tidak termasuk armada ini.',
+                'photo' => 'Foto tidak termasuk PO Bus ini.',
             ]);
         }
+    }
+
+    public function storeBusVideo(Request $request, Bus $bus): JsonResponse
+    {
+        $request->validate([
+            'video' => ['required', 'file', 'mimes:mp4,webm', 'max:51200'],
+        ], [
+            'video.required' => 'Pilih video PO Bus terlebih dahulu.',
+            'video.mimes' => 'Format video harus MP4 atau WebM.',
+            'video.max' => 'Ukuran video maksimal 50 MB.',
+        ]);
+
+        if ($bus->video_path) {
+            Storage::disk('public')->delete($bus->video_path);
+        }
+
+        $bus->update([
+            'video_path' => $request->file('video')->store('bus-videos', 'public'),
+        ]);
+
+        return (new BusResource($bus->refresh()->load(['photos', 'primaryPhoto'])))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function destroyBusVideo(Bus $bus): BusResource
+    {
+        if ($bus->video_path) {
+            Storage::disk('public')->delete($bus->video_path);
+        }
+
+        $bus->update(['video_path' => null]);
+
+        return new BusResource($bus->refresh()->load(['photos', 'primaryPhoto']));
     }
 
     public function settings(): JsonResponse
@@ -381,19 +457,57 @@ class AdminController extends Controller
             'plate_number' => ['nullable', 'string', 'max:30'],
             'category' => ['required', 'in:'.implode(',', array_keys(Bus::categoryLabels()))],
             'capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            'unit_count' => ['nullable', 'integer', 'min:1', 'max:999'],
             'facilities' => ['nullable', 'array'],
             'facilities.*' => ['string', 'max:100'],
             'description' => ['nullable', 'string'],
+            'address' => ['nullable', 'string'],
+            'whatsapp' => ['nullable', 'string', 'max:30'],
+            'instagram' => ['nullable', 'string', 'max:100'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'facebook' => ['nullable', 'string', 'max:255'],
+            'official_link' => ['nullable', 'url', 'max:512'],
+            'video_url' => ['nullable', 'url', 'max:512'],
+            'terms' => ['nullable', 'string'],
+            'payment_terms' => ['nullable', 'string'],
             'price_per_day' => ['required', 'numeric', 'min:0'],
             'status' => ['required', 'in:'.implode(',', array_keys(Bus::statusLabels()))],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ]);
 
+        $allowedSeats = Bus::allowedSeats($validated['category']);
+
+        if (! in_array((int) $validated['capacity'], $allowedSeats, true)) {
+            throw ValidationException::withMessages([
+                'capacity' => 'Jumlah seat untuk kategori ini harus '.implode(' / ', $allowedSeats).'.',
+            ]);
+        }
+
         $validated['facilities'] = array_values(array_filter(
             $validated['facilities'] ?? [],
             fn ($facility) => trim((string) $facility) !== '',
         ));
+        $validated['unit_count'] = $validated['unit_count'] ?? 1;
         $validated['sort_order'] = $validated['sort_order'] ?? 0;
+
+        foreach ([
+            'plate_number',
+            'description',
+            'address',
+            'whatsapp',
+            'instagram',
+            'email',
+            'facebook',
+            'official_link',
+            'video_url',
+            'terms',
+            'payment_terms',
+        ] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $value = trim((string) $validated[$field]);
+                $validated[$field] = $value === '' ? null : $value;
+            }
+        }
 
         return $validated;
     }

@@ -132,7 +132,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'Daftar sekali, lalu pesan armada bus favorit Anda kapan saja.',
+                            'Daftar sekali, lalu pesan PO Bus favorit Anda kapan saja.',
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           const SizedBox(height: 26),

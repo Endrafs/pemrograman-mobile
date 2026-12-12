@@ -82,7 +82,7 @@ class AppSettings {
   static const AppSettings fallback = AppSettings(
     companyName: 'MyParwis',
     tagline: 'Sewa Bus Pariwisata Nyaman & Terpercaya',
-    description: 'MyParwis menyediakan armada bus pariwisata berkualitas dengan fasilitas modern.',
+    description: 'MyParwis menyediakan PO Bus pariwisata berkualitas dengan fasilitas modern.',
     accentHex: defaultAccentHex,
     dpPercentage: 50,
     bank: BankInfo(

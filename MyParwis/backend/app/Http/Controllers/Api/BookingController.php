@@ -61,6 +61,7 @@ class BookingController extends Controller
 
         $start = Carbon::parse($validated['start_date'])->startOfDay();
         $end = Carbon::parse($validated['end_date'])->startOfDay();
+        $summary = $this->bookings->availabilitySummary($bus, $start, $end);
 
         return response()->json([
             'data' => [
@@ -68,7 +69,7 @@ class BookingController extends Controller
                 'start_date' => $start->toDateString(),
                 'end_date' => $end->toDateString(),
                 'days' => (int) $start->diffInDays($end) + 1,
-                'available' => $this->bookings->isBusAvailable($bus, $start, $end),
+                ...$summary,
             ],
         ]);
     }

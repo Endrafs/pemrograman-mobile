@@ -17,21 +17,51 @@ use Illuminate\Validation\ValidationException;
 
 class BookingService
 {
+    public function overlappingBookingCount(
+        Bus $bus,
+        Carbon|string $startDate,
+        Carbon|string $endDate,
+        ?int $ignoreBookingId = null,
+    ): int {
+        $start = Carbon::parse($startDate)->toDateString();
+        $end = Carbon::parse($endDate)->toDateString();
+
+        return $bus->bookings()
+            ->blocking()
+            ->when($ignoreBookingId, fn ($query) => $query->whereKeyNot($ignoreBookingId))
+            ->whereDate('start_date', '<=', $end)
+            ->whereDate('end_date', '>=', $start)
+            ->count();
+    }
+
+    /**
+     * @return array{unit_count: int, booked_units: int, available_units: int, available: bool}
+     */
+    public function availabilitySummary(
+        Bus $bus,
+        Carbon|string $startDate,
+        Carbon|string $endDate,
+        ?int $ignoreBookingId = null,
+    ): array {
+        $unitCount = max((int) $bus->unit_count, 1);
+        $bookedUnits = $this->overlappingBookingCount($bus, $startDate, $endDate, $ignoreBookingId);
+        $availableUnits = max($unitCount - $bookedUnits, 0);
+
+        return [
+            'unit_count' => $unitCount,
+            'booked_units' => $bookedUnits,
+            'available_units' => $availableUnits,
+            'available' => $availableUnits > 0,
+        ];
+    }
+
     public function isBusAvailable(
         Bus $bus,
         Carbon|string $startDate,
         Carbon|string $endDate,
         ?int $ignoreBookingId = null,
     ): bool {
-        $start = Carbon::parse($startDate)->toDateString();
-        $end = Carbon::parse($endDate)->toDateString();
-
-        return ! $bus->bookings()
-            ->blocking()
-            ->when($ignoreBookingId, fn ($query) => $query->whereKeyNot($ignoreBookingId))
-            ->whereDate('start_date', '<=', $end)
-            ->whereDate('end_date', '>=', $start)
-            ->exists();
+        return $this->availabilitySummary($bus, $startDate, $endDate, $ignoreBookingId)['available'];
     }
 
     public function create(User $user, array $data): Booking
@@ -40,7 +70,7 @@ class BookingService
 
         if (! $bus) {
             throw ValidationException::withMessages([
-                'bus_id' => 'Armada tidak tersedia atau sedang tidak aktif.',
+                'bus_id' => 'PO Bus tidak tersedia atau sedang tidak aktif.',
             ]);
         }
 
@@ -67,7 +97,7 @@ class BookingService
 
         if (! $this->isBusAvailable($bus, $start, $end)) {
             throw ValidationException::withMessages([
-                'start_date' => 'Armada sudah dipesan pada rentang tanggal tersebut. Pilih tanggal atau armada lain.',
+                'start_date' => 'PO Bus sudah dipesan penuh pada rentang tanggal tersebut. Pilih tanggal atau PO Bus lain.',
             ]);
         }
 

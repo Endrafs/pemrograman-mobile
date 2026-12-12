@@ -54,6 +54,25 @@ fi
 PORT="${PORT:-8000}"
 HOST="${HOST:-0.0.0.0}"
 
+# Port < 1024 (mis. 80 untuk http://MyParwis/admin) memerlukan hak root.
+# Hanya proses web server yang dinaikkan haknya; MySQL tetap berjalan sebagai
+# pengguna biasa agar berkas data tidak menjadi milik root.
+PHP_RUN=()
+if [ "$PORT" -lt 1024 ] && [ "$(id -u)" -ne 0 ]; then
+  if ! command -v sudo >/dev/null 2>&1; then
+    echo "[x] Port $PORT memerlukan sudo, tetapi sudo tidak tersedia." >&2
+    echo "    Gunakan PORT=8001 bash dev.sh atau jalankan backend/admin.sh." >&2
+    exit 1
+  fi
+
+  if [[ "$PHP_BIN" != /* ]]; then
+    PHP_BIN="$(command -v "$PHP_BIN" || printf '%s' "$PHP_BIN")"
+  fi
+
+  PHP_RUN=(sudo -E env "PATH=$PATH")
+  echo "[i] Port $PORT memerlukan sudo untuk menyalakan web server."
+fi
+
 # 5. Hentikan listener lama di port yang sama (hanya proses PHP) supaya tidak
 #    bentrok saat server dijalankan ulang.
 if command -v ss >/dev/null 2>&1 && ss -Htln "sport = :$PORT" 2>/dev/null | grep -q .; then
@@ -74,20 +93,24 @@ echo "  - Web / Linux desktop : http://127.0.0.1:$PORT/api"
 echo "  - Android emulator    : http://10.0.2.2:$PORT/api"
 echo "  - HP fisik (satu WiFi): http://<IP-komputer>:$PORT/api"
 echo "  - Cek kesehatan       : http://127.0.0.1:$PORT/api/health"
+if [ "$PORT" -eq 80 ]; then
+  echo "  - Panel admin         : http://MyParwis/admin"
+fi
 echo ""
 echo "  Tekan Ctrl+C untuk menghentikan server."
 echo ""
 
-# 6. Naikkan batas upload agar foto dari HP (3-8 MB) tidak gagal di tengah
-#    jalan. Nilai ini hanya berlaku untuk server pengembangan ini.
+# 6. Naikkan batas upload agar foto dari HP (3-8 MB) dan video PO Bus
+#    (MP4/WebM maks. 50 MB) tidak gagal di tengah jalan. Nilai ini hanya
+#    berlaku untuk server pengembangan ini.
 #
 #    `artisan serve` menjalankan proses `php -S` baru sehingga opsi -d milik
 #    proses induk tidak ikut terbawa. Menjalankan server bawaan PHP secara
 #    langsung memastikan batas upload benar-benar dipakai, sekaligus tetap
 #    memakai server.php untuk header CORS aset /storage.
 cd "$ROOT/public"
-exec "$PHP_BIN" \
-  -d upload_max_filesize=12M \
-  -d post_max_size=14M \
+exec "${PHP_RUN[@]}" "$PHP_BIN" \
+  -d upload_max_filesize=52M \
+  -d post_max_size=56M \
   -d memory_limit=256M \
   -S "$HOST:$PORT" "$ROOT/server.php"

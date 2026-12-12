@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/bus.dart';
+import '../../shared/widgets/bus_logo_view.dart';
 import '../../state/app_state.dart';
 import 'widgets/admin_widgets.dart';
 
@@ -34,6 +36,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
   bool _loading = true;
   String? _error;
   String _filter = 'all';
+  String _categoryFilter = 'all';
   String _query = '';
 
   @override
@@ -98,7 +101,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
         _loading = false;
         _error = error is ApiException
             ? error.message
-            : 'Daftar armada gagal dimuat.';
+            : 'Daftar PO Bus gagal dimuat.';
       });
     }
   }
@@ -120,9 +123,9 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
   Future<void> _delete(Bus bus) async {
     final ok = await confirmAdminAction(
       context,
-      title: 'Hapus armada',
+      title: 'Hapus PO Bus',
       message:
-          'Armada "${bus.name}" akan dihapus permanen. Armada yang memiliki riwayat pesanan tidak dapat dihapus.',
+          'PO Bus "${bus.name}" akan dihapus permanen. PO Bus yang memiliki riwayat pesanan tidak dapat dihapus.',
       confirmLabel: 'Hapus',
       destructive: true,
     );
@@ -135,7 +138,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
       if (!mounted) {
         return;
       }
-      showAdminMessage(context, 'Armada berhasil dihapus.');
+      showAdminMessage(context, 'PO Bus berhasil dihapus.');
       widget.onChanged();
     } catch (error) {
       if (!mounted) {
@@ -143,7 +146,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
       }
       showAdminMessage(
         context,
-        error is ApiException ? error.message : 'Armada gagal dihapus.',
+        error is ApiException ? error.message : 'PO Bus gagal dihapus.',
         isError: true,
       );
     }
@@ -163,6 +166,9 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
       if (_filter != 'all' && bus.status != _filter) {
         return false;
       }
+      if (_categoryFilter != 'all' && bus.category != _categoryFilter) {
+        return false;
+      }
       if (query.isEmpty) {
         return true;
       }
@@ -170,6 +176,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
       final haystack = [
         bus.name,
         bus.plateNumber ?? '',
+        bus.address ?? '',
         bus.categoryLabel,
       ].join(' ').toLowerCase();
 
@@ -202,7 +209,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Kelola Armada',
+                      'Kelola PO Bus',
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 21,
@@ -212,7 +219,7 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${_buses.length} unit terdaftar',
+                      '${_buses.length} PO Bus terdaftar',
                       style: TextStyle(color: AppColors.muted, fontSize: 10.5),
                     ),
                   ],
@@ -239,21 +246,21 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
           const SizedBox(height: 15),
           AdminSearchField(
             controller: _searchController,
-            hint: 'Cari nama / plat bus',
+            hint: 'Cari nama / alamat PO Bus',
             onChanged: (value) => setState(() => _query = value),
             onClear: () {
               _searchController.clear();
               setState(() => _query = '');
             },
             trailing: PopupMenuButton<String>(
-              tooltip: 'Filter status armada',
+              tooltip: 'Filter status PO Bus',
               onSelected: (value) => setState(() => _filter = value),
               color: AppColors.cardAlt,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
               itemBuilder: (context) => const [
-                PopupMenuItem(value: 'all', child: Text('Semua armada')),
+                PopupMenuItem(value: 'all', child: Text('Semua PO Bus')),
                 PopupMenuItem(value: 'active', child: Text('Aktif')),
                 PopupMenuItem(value: 'maintenance', child: Text('Perawatan')),
                 PopupMenuItem(value: 'inactive', child: Text('Nonaktif')),
@@ -294,12 +301,22 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
             selected: _filter,
             onSelected: (value) => setState(() => _filter = value),
           ),
+          const SizedBox(height: 8),
+          AdminFilterBar(
+            filters: const [
+              AdminFilter(label: 'Semua Tipe', value: 'all'),
+              AdminFilter(label: 'Big Bus', value: 'big_bus'),
+              AdminFilter(label: 'Medium Bus', value: 'medium_bus'),
+            ],
+            selected: _categoryFilter,
+            onSelected: (value) => setState(() => _categoryFilter = value),
+          ),
           const SizedBox(height: 14),
           if (visible.isEmpty)
             const AdminEmptyPanel(
               icon: Icons.directions_bus_outlined,
-              title: 'Tidak ada armada',
-              message: 'Belum ada armada yang cocok dengan pencarian atau filter ini.',
+              title: 'Tidak ada PO Bus',
+              message: 'Belum ada PO Bus yang cocok dengan pencarian atau filter ini.',
             )
           else
             ...visible.asMap().entries.map(
@@ -414,8 +431,9 @@ class _AdminBusCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   [
-                    if ((bus.plateNumber ?? '').isNotEmpty) bus.plateNumber!,
-                    '${bus.capacity} seat',
+                    bus.categoryLabel,
+                    '${bus.seatCount} seat',
+                    '${bus.unitCount} unit',
                   ].join(' • '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -511,7 +529,6 @@ class _AdminBusFormState extends State<AdminBusForm> {
   static const _categories = <String, String>{
     'big_bus': 'Big Bus',
     'medium_bus': 'Medium Bus',
-    'premium': 'Premium',
   };
 
   static const _statuses = <String, String>{
@@ -523,21 +540,42 @@ class _AdminBusFormState extends State<AdminBusForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _plateController;
-  late final TextEditingController _capacityController;
+  late final TextEditingController _unitController;
   late final TextEditingController _priceController;
   late final TextEditingController _sortController;
   late final TextEditingController _facilitiesController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _addressController;
+  late final TextEditingController _whatsappController;
+  late final TextEditingController _instagramController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _facebookController;
+  late final TextEditingController _officialLinkController;
+  late final TextEditingController _videoUrlController;
+  late final TextEditingController _termsController;
+  late final TextEditingController _paymentTermsController;
 
   late String _category;
   late String _status;
+  late int _capacity;
   final List<BusPhoto> _photos = [];
   final List<_PendingBusPhoto> _pendingPhotos = [];
+  String? _videoPathUrl;
+  String? _pendingVideoName;
+  List<int>? _pendingVideoBytes;
+  String? _logoUrl;
+  String? _pendingLogoName;
+  List<int>? _pendingLogoBytes;
   int? _savedBusId;
   bool _saving = false;
   bool _photoBusy = false;
+  bool _videoBusy = false;
+  bool _logoBusy = false;
 
   bool get _isEditing => widget.bus != null || _savedBusId != null;
+
+  List<int> get _seatOptions =>
+      _category == 'big_bus' ? const [50, 59] : const [30];
 
   @override
   void initState() {
@@ -546,8 +584,8 @@ class _AdminBusFormState extends State<AdminBusForm> {
     _photos.addAll(bus?.photos ?? const []);
     _nameController = TextEditingController(text: bus?.name ?? '');
     _plateController = TextEditingController(text: bus?.plateNumber ?? '');
-    _capacityController = TextEditingController(
-      text: bus == null ? '' : '${bus.capacity}',
+    _unitController = TextEditingController(
+      text: bus == null ? '1' : '${bus.unitCount}',
     );
     _priceController = TextEditingController(
       text: bus == null ? '' : bus.pricePerDay.toStringAsFixed(0),
@@ -561,22 +599,53 @@ class _AdminBusFormState extends State<AdminBusForm> {
     _descriptionController = TextEditingController(
       text: bus?.description ?? '',
     );
+    _addressController = TextEditingController(text: bus?.address ?? '');
+    _whatsappController = TextEditingController(text: bus?.whatsapp ?? '');
+    _instagramController = TextEditingController(text: bus?.instagram ?? '');
+    _emailController = TextEditingController(text: bus?.email ?? '');
+    _facebookController = TextEditingController(text: bus?.facebook ?? '');
+    _officialLinkController = TextEditingController(
+      text: bus?.officialLink ?? '',
+    );
+    _videoUrlController = TextEditingController(text: bus?.videoUrl ?? '');
+    _termsController = TextEditingController(text: bus?.terms ?? '');
+    _paymentTermsController = TextEditingController(
+      text: bus?.paymentTerms ?? '',
+    );
+    _videoPathUrl = bus?.videoPathUrl;
+    _logoUrl = bus?.logoUrl;
     _category = _categories.containsKey(bus?.category)
         ? bus!.category
         : 'big_bus';
     _status = _statuses.containsKey(bus?.status) ? bus!.status : 'active';
+    final seats = _seatOptions;
+    _capacity = seats.contains(bus?.capacity) ? bus!.capacity : seats.first;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _plateController.dispose();
-    _capacityController.dispose();
+    _unitController.dispose();
     _priceController.dispose();
     _sortController.dispose();
     _facilitiesController.dispose();
     _descriptionController.dispose();
+    _addressController.dispose();
+    _whatsappController.dispose();
+    _instagramController.dispose();
+    _emailController.dispose();
+    _facebookController.dispose();
+    _officialLinkController.dispose();
+    _videoUrlController.dispose();
+    _termsController.dispose();
+    _paymentTermsController.dispose();
     super.dispose();
+  }
+
+  String? _optional(TextEditingController controller) {
+    final value = controller.text.trim();
+    return value.isEmpty ? null : value;
   }
 
   Future<void> _save() async {
@@ -592,15 +661,21 @@ class _AdminBusFormState extends State<AdminBusForm> {
 
     final payload = <String, dynamic>{
       'name': _nameController.text.trim(),
-      'plate_number': _plateController.text.trim().isEmpty
-          ? null
-          : _plateController.text.trim(),
+      'plate_number': _optional(_plateController),
       'category': _category,
-      'capacity': int.parse(_capacityController.text.trim()),
+      'capacity': _capacity,
+      'unit_count': int.tryParse(_unitController.text.trim()) ?? 1,
       'facilities': facilities,
-      'description': _descriptionController.text.trim().isEmpty
-          ? null
-          : _descriptionController.text.trim(),
+      'description': _optional(_descriptionController),
+      'address': _optional(_addressController),
+      'whatsapp': _optional(_whatsappController),
+      'instagram': _optional(_instagramController),
+      'email': _optional(_emailController),
+      'facebook': _optional(_facebookController),
+      'official_link': _optional(_officialLinkController),
+      'video_url': _optional(_videoUrlController),
+      'terms': _optional(_termsController),
+      'payment_terms': _optional(_paymentTermsController),
       'price_per_day': double.parse(_priceController.text.trim()),
       'status': _status,
       'sort_order': int.tryParse(_sortController.text.trim()) ?? 0,
@@ -623,6 +698,38 @@ class _AdminBusFormState extends State<AdminBusForm> {
       }
 
       var photoFailed = false;
+      var videoFailed = false;
+      var logoFailed = false;
+
+      if (_pendingLogoBytes != null) {
+        try {
+          final updated = await service.uploadBusLogo(
+            saved.id,
+            fileName: _pendingLogoName ?? 'logo-po-bus.png',
+            bytes: _pendingLogoBytes!,
+          );
+          _logoUrl = updated.logoUrl;
+          _pendingLogoBytes = null;
+          _pendingLogoName = null;
+        } catch (_) {
+          logoFailed = true;
+        }
+      }
+
+      if (_pendingVideoBytes != null) {
+        try {
+          final updated = await service.uploadBusVideo(
+            saved.id,
+            fileName: _pendingVideoName ?? 'video-po-bus.mp4',
+            bytes: _pendingVideoBytes!,
+          );
+          _videoPathUrl = updated.videoPathUrl;
+          _pendingVideoBytes = null;
+          _pendingVideoName = null;
+        } catch (_) {
+          videoFailed = true;
+        }
+      }
 
       for (final pending in List<_PendingBusPhoto>.from(_pendingPhotos)) {
         try {
@@ -645,11 +752,16 @@ class _AdminBusFormState extends State<AdminBusForm> {
         return;
       }
 
-      if (photoFailed) {
+      if (photoFailed || videoFailed || logoFailed) {
         setState(() => _saving = false);
+        final parts = <String>[
+          if (logoFailed) 'logo',
+          if (photoFailed) 'sebagian foto',
+          if (videoFailed) 'video',
+        ];
         showAdminMessage(
           context,
-          'Armada tersimpan, tetapi sebagian foto gagal diunggah. Coba lagi.',
+          'PO Bus tersimpan, tetapi ${parts.join(' dan ')} gagal diunggah. Coba lagi.',
           isError: true,
         );
         return;
@@ -658,8 +770,8 @@ class _AdminBusFormState extends State<AdminBusForm> {
       showAdminMessage(
         context,
         _isEditing
-            ? 'Armada berhasil diperbarui.'
-            : 'Armada berhasil ditambahkan.',
+            ? 'PO Bus berhasil diperbarui.'
+            : 'PO Bus berhasil ditambahkan.',
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -669,7 +781,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
       setState(() => _saving = false);
       showAdminMessage(
         context,
-        error is ApiException ? error.message : 'Armada gagal disimpan.',
+        error is ApiException ? error.message : 'PO Bus gagal disimpan.',
         isError: true,
       );
     }
@@ -709,7 +821,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
         }
         _pendingPhotos.add(
           _PendingBusPhoto(
-            name: file.name.isEmpty ? 'foto-bus.jpg' : file.name,
+            name: file.name.isEmpty ? 'foto-po-bus.jpg' : file.name,
             bytes: bytes,
           ),
         );
@@ -729,6 +841,201 @@ class _AdminBusFormState extends State<AdminBusForm> {
     }
   }
 
+  Future<void> _pickBusVideo() async {
+    if (_videoBusy) {
+      return;
+    }
+
+    setState(() => _videoBusy = true);
+
+    try {
+      final file = await FilePicker.pickFile(type: FileType.video);
+      if (file == null) {
+        return;
+      }
+
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        if (mounted) {
+          showAdminMessage(
+            context,
+            'Video tidak dapat dibaca. Coba pilih ulang.',
+            isError: true,
+          );
+        }
+        return;
+      }
+
+      if (bytes.length > 50 * 1024 * 1024) {
+        if (mounted) {
+          showAdminMessage(
+            context,
+            'Ukuran video maksimal 50 MB.',
+            isError: true,
+          );
+        }
+        return;
+      }
+
+      setState(() {
+        _pendingVideoName = file.name;
+        _pendingVideoBytes = bytes;
+      });
+    } catch (_) {
+      if (mounted) {
+        showAdminMessage(
+          context,
+          'Video tidak dapat dipilih. Periksa izin penyimpanan.',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _videoBusy = false);
+      }
+    }
+  }
+
+  Future<void> _pickBusLogo() async {
+    if (_logoBusy) {
+      return;
+    }
+
+    setState(() => _logoBusy = true);
+
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 900,
+        imageQuality: 90,
+      );
+      if (file == null) {
+        return;
+      }
+
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        return;
+      }
+      if (bytes.length > 8 * 1024 * 1024) {
+        if (mounted) {
+          showAdminMessage(
+            context,
+            'Ukuran logo maksimal 8 MB.',
+            isError: true,
+          );
+        }
+        return;
+      }
+
+      setState(() {
+        _pendingLogoName = file.name.isEmpty ? 'logo-po-bus.png' : file.name;
+        _pendingLogoBytes = bytes;
+      });
+    } catch (_) {
+      if (mounted) {
+        showAdminMessage(
+          context,
+          'Logo tidak dapat dipilih. Periksa izin penyimpanan.',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _logoBusy = false);
+      }
+    }
+  }
+
+  Future<void> _removeExistingLogo() async {
+    final busId = widget.bus?.id ?? _savedBusId;
+    if (busId == null || _logoBusy) {
+      return;
+    }
+
+    final ok = await confirmAdminAction(
+      context,
+      title: 'Hapus logo PO Bus',
+      message: 'Logo yang tersimpan akan dihapus dari PO Bus ini.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+    );
+    if (!ok || !mounted) {
+      return;
+    }
+
+    setState(() => _logoBusy = true);
+
+    try {
+      final updated = await context.read<AppState>().adminService.deleteBusLogo(
+        busId,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _logoUrl = updated.logoUrl);
+      showAdminMessage(context, 'Logo PO Bus berhasil dihapus.');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showAdminMessage(
+        context,
+        error is ApiException ? error.message : 'Logo gagal dihapus.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _logoBusy = false);
+      }
+    }
+  }
+
+  Future<void> _removeExistingVideo() async {
+    final busId = widget.bus?.id ?? _savedBusId;
+    if (busId == null || _videoBusy) {
+      return;
+    }
+
+    final ok = await confirmAdminAction(
+      context,
+      title: 'Hapus video PO Bus',
+      message: 'Video yang tersimpan akan dihapus dari PO Bus ini.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+    );
+    if (!ok || !mounted) {
+      return;
+    }
+
+    setState(() => _videoBusy = true);
+
+    try {
+      final updated = await context
+          .read<AppState>()
+          .adminService
+          .deleteBusVideo(busId);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _videoPathUrl = updated.videoPathUrl);
+      showAdminMessage(context, 'Video PO Bus berhasil dihapus.');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showAdminMessage(
+        context,
+        error is ApiException ? error.message : 'Video gagal dihapus.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _videoBusy = false);
+      }
+    }
+  }
+
   Future<void> _removeExistingPhoto(BusPhoto photo) async {
     final busId = widget.bus?.id ?? _savedBusId;
     if (busId == null || _photoBusy) {
@@ -737,8 +1044,8 @@ class _AdminBusFormState extends State<AdminBusForm> {
 
     final ok = await confirmAdminAction(
       context,
-      title: 'Hapus foto bus',
-      message: 'Foto ini akan dihapus dari armada.',
+      title: 'Hapus foto PO Bus',
+      message: 'Foto ini akan dihapus dari PO Bus.',
       confirmLabel: 'Hapus',
       destructive: true,
     );
@@ -761,14 +1068,14 @@ class _AdminBusFormState extends State<AdminBusForm> {
           ..clear()
           ..addAll(updated.photos);
       });
-      showAdminMessage(context, 'Foto bus berhasil dihapus.');
+      showAdminMessage(context, 'Foto PO Bus berhasil dihapus.');
     } catch (error) {
       if (!mounted) {
         return;
       }
       showAdminMessage(
         context,
-        error is ApiException ? error.message : 'Foto bus gagal dihapus.',
+        error is ApiException ? error.message : 'Foto PO Bus gagal dihapus.',
         isError: true,
       );
     } finally {
@@ -776,6 +1083,269 @@ class _AdminBusFormState extends State<AdminBusForm> {
         setState(() => _photoBusy = false);
       }
     }
+  }
+
+  Widget _sectionTitle(String title, {String? subtitle}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: AppColors.text,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              subtitle,
+              style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogoSection(Color accent) {
+    final hasExisting = _logoUrl != null && _logoUrl!.isNotEmpty;
+    final hasPending = _pendingLogoBytes != null;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardAlt,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (hasPending)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.memory(
+                    Uint8List.fromList(_pendingLogoBytes!),
+                    width: 68,
+                    height: 68,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else
+                BusLogoView(
+                  name: _nameController.text,
+                  url: _logoUrl,
+                  size: 68,
+                  radius: 16,
+                ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasPending
+                          ? (_pendingLogoName ?? 'Logo baru')
+                          : hasExisting
+                          ? 'Logo tersimpan'
+                          : 'Belum ada logo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      hasPending
+                          ? 'Akan diunggah saat PO Bus disimpan.'
+                          : 'Tampil di kartu katalog dan samping nama PO Bus.',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 10,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (hasExisting && !hasPending)
+                IconButton(
+                  tooltip: 'Hapus logo',
+                  onPressed: _logoBusy ? null : _removeExistingLogo,
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.danger,
+                    size: 20,
+                  ),
+                ),
+              if (hasPending)
+                IconButton(
+                  tooltip: 'Batalkan logo',
+                  onPressed: () {
+                    setState(() {
+                      _pendingLogoBytes = null;
+                      _pendingLogoName = null;
+                    });
+                  },
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _logoBusy ? null : _pickBusLogo,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: accent,
+              side: BorderSide(color: accent.withOpacity(0.5)),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: _logoBusy
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_photo_alternate_outlined, size: 18),
+            label: const Text(
+              'Pilih Logo PO Bus',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Format JPG/PNG/WEBP, maksimal 8 MB. Gunakan gambar persegi agar rapi.',
+            style: TextStyle(color: AppColors.muted, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVideoSection(Color accent) {
+    final hasExisting = _videoPathUrl != null && _videoPathUrl!.isNotEmpty;
+    final hasPending = _pendingVideoBytes != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasExisting)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.cardAlt,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: accent.withOpacity(0.3)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.videocam_rounded, color: accent, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Video sudah tersimpan di server.',
+                    style: TextStyle(color: AppColors.text, fontSize: 11.5),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Hapus video',
+                  onPressed: _videoBusy ? null : _removeExistingVideo,
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.danger,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (hasPending)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.cardAlt,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.movie_creation_outlined, color: accent, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _pendingVideoName ?? 'Video baru',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        'Akan diunggah saat PO Bus disimpan.',
+                        style: TextStyle(color: AppColors.muted, fontSize: 10),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Batalkan video',
+                  onPressed: () {
+                    setState(() {
+                      _pendingVideoBytes = null;
+                      _pendingVideoName = null;
+                    });
+                  },
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                ),
+              ],
+            ),
+          ),
+        if (hasExisting || hasPending) const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _videoBusy ? null : _pickBusVideo,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            side: BorderSide(color: accent.withOpacity(0.5)),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          icon: _videoBusy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.video_call_outlined, size: 18),
+          label: const Text(
+            'Pilih Video MP4 / WebM',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          'Maksimal 50 MB. Video tersimpan dapat diputar langsung di aplikasi.',
+          style: TextStyle(color: AppColors.muted, fontSize: 10),
+        ),
+      ],
+    );
   }
 
   Widget _buildPhotoSection(Color accent) {
@@ -787,7 +1357,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
         Row(
           children: [
             Text(
-              'Foto Bus',
+              'Galeri Foto PO Bus',
               style: TextStyle(
                 color: AppColors.text,
                 fontSize: 13.5,
@@ -818,9 +1388,9 @@ class _AdminBusFormState extends State<AdminBusForm> {
                   color: AppColors.muted,
                   size: 26,
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Text(
-                  'Belum ada foto bus.',
+                  'Belum ada foto PO Bus.',
                   style: TextStyle(color: AppColors.muted, fontSize: 11.5),
                 ),
               ],
@@ -866,7 +1436,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
                 )
               : const Icon(Icons.add_a_photo_outlined, size: 18),
           label: const Text(
-            'Tambahkan Foto Bus',
+            'Tambahkan Foto PO Bus',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
           ),
         ),
@@ -893,7 +1463,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
               children: [
                 Expanded(
                   child: Text(
-                    _isEditing ? 'Edit armada' : 'Tambah armada',
+                    _isEditing ? 'Edit PO Bus' : 'Tambah PO Bus',
                     style: TextStyle(
                       color: AppColors.text,
                       fontSize: 16,
@@ -921,30 +1491,22 @@ class _AdminBusFormState extends State<AdminBusForm> {
                   24 + MediaQuery.of(context).viewInsets.bottom,
                 ),
                 children: [
+                  _sectionTitle('Informasi PO Bus'),
                   TextFormField(
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                      labelText: 'Nama armada',
-                      hintText: 'Contoh: Rangers',
+                      labelText: 'Nama PO Bus',
+                      hintText: 'Contoh: PHD Trans',
                       prefixIcon: Icon(Icons.directions_bus_filled_rounded),
                     ),
                     validator: (value) {
                       if ((value ?? '').trim().isEmpty) {
-                        return 'Nama armada wajib diisi.';
+                        return 'Nama PO Bus wajib diisi.';
                       }
                       return null;
                     },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _plateController,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Nomor plat',
-                      hintText: 'Contoh: B 1234 MPW',
-                      prefixIcon: Icon(Icons.pin_outlined),
-                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -965,9 +1527,14 @@ class _AdminBusFormState extends State<AdminBusForm> {
                               )
                               .toList(),
                           onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _category = value);
+                            if (value == null) {
+                              return;
                             }
+                            setState(() {
+                              _category = value;
+                              final seats = _seatOptions;
+                              _capacity = seats.first;
+                            });
                           },
                         ),
                       ),
@@ -1000,27 +1567,54 @@ class _AdminBusFormState extends State<AdminBusForm> {
                   Row(
                     children: [
                       Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: _capacity,
+                          decoration: const InputDecoration(
+                            labelText: 'Jumlah Seat',
+                            prefixIcon: Icon(Icons.event_seat_outlined),
+                          ),
+                          items: _seatOptions
+                              .map(
+                                (seat) => DropdownMenuItem<int>(
+                                  value: seat,
+                                  child: Text('$seat kursi'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _capacity = value);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
                         child: TextFormField(
-                          controller: _capacityController,
+                          controller: _unitController,
                           keyboardType: TextInputType.number,
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                           ],
                           decoration: const InputDecoration(
-                            labelText: 'Kapasitas',
-                            suffixText: 'kursi',
-                            prefixIcon: Icon(Icons.people_alt_outlined),
+                            labelText: 'Jumlah Unit',
+                            suffixText: 'unit',
+                            prefixIcon: Icon(Icons.inventory_2_outlined),
                           ),
                           validator: (value) {
-                            final capacity = int.tryParse((value ?? '').trim());
-                            if (capacity == null || capacity < 1) {
-                              return 'Isi kapasitas.';
+                            final unit = int.tryParse((value ?? '').trim());
+                            if (unit == null || unit < 1) {
+                              return 'Isi jumlah unit.';
                             }
                             return null;
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
                       Expanded(
                         child: TextFormField(
                           controller: _priceController,
@@ -1042,24 +1636,46 @@ class _AdminBusFormState extends State<AdminBusForm> {
                           },
                         ),
                       ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _sortController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Urutan tampil',
+                            hintText: '0',
+                            prefixIcon: Icon(Icons.sort_rounded),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
-                    controller: _sortController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    controller: _plateController,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      labelText: 'Urutan tampil',
-                      hintText: '0',
-                      prefixIcon: Icon(Icons.sort_rounded),
+                      labelText: 'Nomor plat (internal, opsional)',
+                      hintText: 'Contoh: B 1234 MPW',
+                      prefixIcon: Icon(Icons.pin_outlined),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  _sectionTitle(
+                    'Logo PO Bus',
+                    subtitle: 'Tampil di kartu katalog dan tepat di samping kiri nama PO Bus.',
+                  ),
+                  _buildLogoSection(accent),
+                  _sectionTitle(
+                    'Deskripsi & Fasilitas',
+                    subtitle: 'Jelaskan keunggulan PO Bus dan fasilitas yang tersedia.',
+                  ),
                   TextFormField(
                     controller: _facilitiesController,
                     decoration: const InputDecoration(
-                      labelText: 'Fasilitas',
+                      labelText: 'Fasilitas Bus',
                       hintText: 'AC, WiFi, TV, Karaoke',
                       prefixIcon: Icon(Icons.checklist_rounded),
                     ),
@@ -1072,15 +1688,127 @@ class _AdminBusFormState extends State<AdminBusForm> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _descriptionController,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Deskripsi PO Bus',
+                      hintText: 'Ceritakan keunggulan PO Bus ini.',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  _sectionTitle('Alamat PO Bus'),
+                  TextFormField(
+                    controller: _addressController,
                     maxLines: 3,
                     decoration: const InputDecoration(
-                      labelText: 'Deskripsi',
-                      hintText: 'Ceritakan keunggulan armada ini.',
+                      labelText: 'Alamat lengkap',
+                      hintText: 'Jalan, kota, provinsi',
                       alignLabelWithHint: true,
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                    ),
+                  ),
+                  _sectionTitle(
+                    'Hubungi Reservasi',
+                    subtitle:
+                        'Kontak dapat diketuk pelanggan dari halaman detail.',
+                  ),
+                  TextFormField(
+                    controller: _whatsappController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Nomor WhatsApp',
+                      hintText: '081234567890',
+                      prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _instagramController,
+                    decoration: const InputDecoration(
+                      labelText: 'Akun Instagram',
+                      hintText: '@phdtrans',
+                      prefixIcon: Icon(Icons.camera_alt_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Gmail / Email',
+                      hintText: 'phdtrans@gmail.com',
+                      prefixIcon: Icon(Icons.mail_outline_rounded),
+                    ),
+                    validator: (value) {
+                      final email = (value ?? '').trim();
+                      if (email.isEmpty) {
+                        return null;
+                      }
+                      if (!email.contains('@') || !email.contains('.')) {
+                        return 'Format email tidak valid.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _facebookController,
+                    decoration: const InputDecoration(
+                      labelText: 'Facebook',
+                      hintText: 'PHD Trans Pariwisata',
+                      prefixIcon: Icon(Icons.facebook_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _officialLinkController,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Link Resmi',
+                      hintText: 'https://...',
+                      prefixIcon: Icon(Icons.language_rounded),
+                    ),
+                  ),
+                  _sectionTitle(
+                    'Media Video',
+                    subtitle: 'Unggah video atau isi URL video eksternal.',
+                  ),
+                  _buildVideoSection(accent),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _videoUrlController,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'URL video (YouTube / Drive)',
+                      hintText: 'https://youtube.com/...',
+                      prefixIcon: Icon(Icons.link_rounded),
                     ),
                   ),
                   const SizedBox(height: 20),
                   _buildPhotoSection(accent),
+                  _sectionTitle(
+                    'Ketentuan & Pembayaran',
+                    subtitle: 'Informasi ini tampil di halaman detail PO Bus.',
+                  ),
+                  TextFormField(
+                    controller: _termsController,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Ketentuan Sewa',
+                      hintText: 'Harga belum termasuk tol, tiket wisata, dan penginapan driver.',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _paymentTermsController,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Ketentuan Pembayaran',
+                      hintText:
+                          'DP 50% saat booking, pelunasan H-3 keberangkatan.',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: _saving ? null : _save,
@@ -1094,7 +1822,7 @@ class _AdminBusFormState extends State<AdminBusForm> {
                             ),
                           )
                         : Text(
-                            _isEditing ? 'Simpan perubahan' : 'Tambah armada',
+                            _isEditing ? 'Simpan perubahan' : 'Tambah PO Bus',
                           ),
                   ),
                 ],

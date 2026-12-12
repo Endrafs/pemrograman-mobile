@@ -65,10 +65,15 @@ class Settings:
     midtrans_is_production: bool = _env_bool("MIDTRANS_IS_PRODUCTION", False)
     cors_origins: str = os.getenv("CORS_ORIGINS", "*")
     max_upload_bytes: int = int(os.getenv("MAX_UPLOAD_BYTES", str(8 * 1024 * 1024)))
+    max_video_bytes: int = int(os.getenv("MAX_VIDEO_BYTES", str(50 * 1024 * 1024)))
 
     @property
     def midtrans_configured(self) -> bool:
         return bool(self.midtrans_server_key.strip())
+
+    @property
+    def midtrans_client_configured(self) -> bool:
+        return bool(self.midtrans_client_key.strip())
 
     @property
     def midtrans_mode(self) -> str:

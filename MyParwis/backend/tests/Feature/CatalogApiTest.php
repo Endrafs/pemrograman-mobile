@@ -84,13 +84,13 @@ class CatalogApiTest extends TestCase
         Bus::create([
             'name' => 'Amethyst',
             'slug' => 'amethyst',
-            'category' => Bus::CATEGORY_PREMIUM,
-            'capacity' => 50,
+            'category' => Bus::CATEGORY_MEDIUM_BUS,
+            'capacity' => 30,
             'price_per_day' => 1700000,
             'status' => Bus::STATUS_ACTIVE,
         ]);
 
-        $this->getJson('/api/buses?category=premium&max_price=1800000')
+        $this->getJson('/api/buses?category=medium_bus&max_price=1800000')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Amethyst');

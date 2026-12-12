@@ -49,10 +49,7 @@ void main() {
 
   test('android tries the usb address before the emulator address', () {
     expect(AppConfig.apiCandidates.first, 'http://127.0.0.1:8000/api');
-    expect(
-      AppConfig.apiCandidates,
-      contains('http://10.0.2.2:8000/api'),
-    );
+    expect(AppConfig.apiCandidates, contains('http://10.0.2.2:8000/api'));
   });
 
   test('startup does not wait for the settings request', () async {
@@ -108,8 +105,9 @@ void main() {
     expect(state.apiBaseUrl, 'http://192.168.0.9:8000/api');
   });
 
-  testWidgets('login page is shown for guests and validates empty fields',
-      (tester) async {
+  testWidgets('login page is shown for guests and validates empty fields', (
+    tester,
+  ) async {
     final state = AppState()..isBootstrapping = false;
 
     await tester.pumpWidget(MyParwisApp(initialState: state));
@@ -124,8 +122,9 @@ void main() {
     expect(find.text('Password wajib diisi.'), findsOneWidget);
   });
 
-  testWidgets('login page can change the server address with validation',
-      (tester) async {
+  testWidgets('login page can change the server address with validation', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -155,8 +154,9 @@ void main() {
     expect(find.text('Contoh: http://192.168.0.9:8000/api'), findsOneWidget);
   });
 
-  testWidgets('connection test reports a healthy server without errors',
-      (tester) async {
+  testWidgets('connection test reports a healthy server without errors', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -191,8 +191,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('admin stat cards fit inside a narrow dashboard row',
-      (tester) async {
+  testWidgets('admin stat cards fit inside a narrow dashboard row', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

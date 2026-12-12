@@ -59,8 +59,9 @@ SnapPayment _buildSnap() {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('simulation page shows methods and pays with the selected one',
-      (tester) async {
+  testWidgets('simulation page shows methods and pays with the selected one', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

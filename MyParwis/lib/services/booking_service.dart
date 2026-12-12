@@ -131,9 +131,7 @@ class BookingService {
     required String code,
     required int paymentId,
   }) async {
-    final json = await _client.post(
-      '/bookings/$code/payments/$paymentId/sync',
-    );
+    final json = await _client.post('/bookings/$code/payments/$paymentId/sync');
 
     final data = json['data'];
     if (data is Map<String, dynamic> &&

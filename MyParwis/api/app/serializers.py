@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from contextvars import ContextVar, Token
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlsplit
 
 from .config import settings
 from .models import (
@@ -15,6 +17,31 @@ from .models import (
     Payment,
     User,
 )
+from .services.storage import storage_root
+
+_request_base_url: ContextVar[str | None] = ContextVar(
+    "request_base_url", default=None
+)
+
+
+def set_request_base_url(value: str | None) -> Token[str | None]:
+    return _request_base_url.set(value)
+
+
+def reset_request_base_url(token: Token[str | None]) -> None:
+    _request_base_url.reset(token)
+
+
+def _is_loopback(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    return host in {"localhost", "127.0.0.1", "::1"}
+
+
+def _media_base_url() -> str:
+    configured = settings.public_base_url.rstrip("/")
+    if configured and not _is_loopback(configured):
+        return configured
+    return (_request_base_url.get() or configured).rstrip("/")
 
 
 def money(value: Any) -> str:
@@ -35,7 +62,18 @@ def storage_url(path: str | None) -> str | None:
         return None
     if path.startswith("http://") or path.startswith("https://"):
         return path
-    return f"{settings.public_base_url}/storage/{path.lstrip('/')}"
+    return f"{_media_base_url()}/storage/{path.lstrip('/')}"
+
+
+def existing_storage_url(path: str | None) -> str | None:
+    """Return a URL only when the stored file still exists on disk."""
+    if not path:
+        return None
+    if path.startswith("http://") or path.startswith("https://"):
+        return path
+    if not (storage_root() / path.lstrip("/")).is_file():
+        return None
+    return storage_url(path)
 
 
 def user_dict(user: User) -> dict[str, Any]:
@@ -73,8 +111,23 @@ def bus_dict(bus: Bus) -> dict[str, Any]:
         "category": bus.category,
         "category_label": Bus.category_labels().get(bus.category, bus.category),
         "capacity": bus.capacity,
+        "seat_count": bus.capacity,
+        "unit_count": bus.unit_count or 1,
         "facilities": bus.facilities or [],
         "description": bus.description,
+        "address": bus.address,
+        "whatsapp": bus.whatsapp,
+        "instagram": bus.instagram,
+        "email": bus.email,
+        "facebook": bus.facebook,
+        "official_link": bus.official_link,
+        "video_url": bus.video_url,
+        "video_path": bus.video_path,
+        "video_path_url": existing_storage_url(bus.video_path),
+        "logo_path": bus.logo_path,
+        "logo_url": storage_url(bus.logo_path),
+        "terms": bus.terms,
+        "payment_terms": bus.payment_terms,
         "price_per_day": float(bus.price_per_day or 0),
         "price_label": money(bus.price_per_day),
         "status": bus.status,

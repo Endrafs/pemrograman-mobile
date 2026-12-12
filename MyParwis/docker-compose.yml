@@ -1,0 +1,99 @@
+name: myparwis
+
+services:
+  # Default memakai MySQL portable di host (127.0.0.1:3307) yang sama dengan
+  # Laravel/Filament, sehingga data panel admin langsung terlihat oleh API.
+  # Profil `docker-db` hanya untuk yang ingin database di dalam container.
+  mysql:
+    profiles: ["docker-db"]
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Jakarta
+    ports:
+      # 3307 di host supaya tidak bentrok dengan MySQL/XAMPP lokal.
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Layanan sekali pakai: membuat tabel yang belum ada sebelum API menyala.
+  db-init:
+    build: ./api
+    restart: "no"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment: &api_env
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@host.docker.internal:3307/${MYSQL_DATABASE}?charset=utf8mb4
+      STORAGE_ROOT: /app/storage
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:${API_PORT:-8000}}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-8388608}
+      TZ: Asia/Jakarta
+    volumes:
+      - ./api/app:/code/app
+    # Database ada di host, jadi tidak ada layanan `mysql` yang ditunggu.
+    # `app.init_db` tetap mencoba ulang sampai MySQL portable siap.
+    command: ["python", "-m", "app.init_db"]
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # MIDTRANS_SERVER_KEY / MIDTRANS_CLIENT_KEY dibaca langsung dari
+    # backend/.env agar tidak perlu diduplikasi ke .env Compose. Bila berkas
+    # belum ada, API tetap berjalan dalam mode simulasi.
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment: *api_env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      # Bind mount kode agar `uvicorn --reload` langsung melihat perubahan.
+      - ./api/app:/code/app
+      # Foto bus & bukti transfer dipakai bersama Laravel.
+      - ./backend/storage/app/public:/app/storage
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/up', timeout=3).status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Arahkan ke MySQL portable di host agar isinya sama dengan Laravel.
+      ADMINER_DEFAULT_SERVER: host.docker.internal
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+
+volumes:
+  mysql_data:

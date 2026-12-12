@@ -49,7 +49,7 @@ def client():
             slug="bus-nusantara",
             plate_number="B 1234 XYZ",
             category=Bus.CATEGORY_BIG_BUS,
-            capacity=45,
+            capacity=50,
             facilities=["AC", "WiFi", "Toilet"],
             description="Armada nyaman untuk perjalanan jauh.",
             price_per_day=1_000_000,

@@ -54,7 +54,7 @@ class _MainShellState extends State<MainShell> {
           FloatingNavItem(
             icon: Icons.directions_bus_outlined,
             activeIcon: Icons.directions_bus_filled_rounded,
-            label: 'Armada',
+            label: 'PO Bus',
           ),
           FloatingNavItem(
             icon: Icons.receipt_long_outlined,

@@ -1,14 +1,15 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.orm import Session
 from strawberry.fastapi import GraphQLRouter
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import settings
-from .database import SessionLocal
+from .database import SessionLocal, get_db
 from .errors import (
     ApiError,
     api_error_handler,
@@ -18,6 +19,7 @@ from .errors import (
 from .graphql.schema import schema
 from .routers import admin, auth, bookings, payments, public
 from .security import parse_bearer_token, user_from_token
+from .serializers import reset_request_base_url, set_request_base_url
 from .services.storage import storage_root
 
 app = FastAPI(
@@ -64,6 +66,16 @@ async def graphql_context(request: Request) -> dict:
 
 
 @app.middleware("http")
+async def attach_media_base_url(request: Request, call_next):
+    """Derive media URLs from the request host unless a public URL is configured."""
+    token = set_request_base_url(str(request.base_url).rstrip("/"))
+    try:
+        return await call_next(request)
+    finally:
+        reset_request_base_url(token)
+
+
+@app.middleware("http")
 async def close_graphql_session(request: Request, call_next):
     try:
         response = await call_next(request)
@@ -94,6 +106,12 @@ def root():
         "docs": "/docs",
         "health": "/api/health",
     }
+
+
+@app.get("/health", tags=["public"])
+def health(db: Session = Depends(get_db)):
+    """Alias tanpa prefix `/api`, dipakai modul Docker Compose & Flutter."""
+    return public.health(db)
 
 
 @app.get("/up")

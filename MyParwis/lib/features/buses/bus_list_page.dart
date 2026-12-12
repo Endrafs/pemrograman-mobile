@@ -23,9 +23,7 @@ class BusListPage extends StatefulWidget {
 
 class _BusListPageState extends State<BusListPage> {
   static const _categories = <_CategoryFilter>[
-    _CategoryFilter(label: 'Semua', value: ''),
     _CategoryFilter(label: 'Big Bus', value: 'big_bus'),
-    _CategoryFilter(label: 'Premium', value: 'premium'),
     _CategoryFilter(label: 'Medium Bus', value: 'medium_bus'),
   ];
 
@@ -36,7 +34,7 @@ class _BusListPageState extends State<BusListPage> {
   bool _loading = true;
   String? _error;
   String _query = '';
-  String _category = '';
+  String _category = 'big_bus';
 
   @override
   void initState() {
@@ -84,7 +82,7 @@ class _BusListPageState extends State<BusListPage> {
     if (error is ApiException) {
       return error.message;
     }
-    return 'Daftar armada gagal dimuat.';
+    return 'Daftar PO Bus gagal dimuat.';
   }
 
   void _onSearchChanged(String value) {
@@ -123,11 +121,11 @@ class _BusListPageState extends State<BusListPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Armada MyParwis',
+              'PO Bus MyParwis',
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
             ),
             Text(
-              'Pilih bus sesuai kebutuhan rombongan',
+              'Pilih PO Bus sesuai kebutuhan rombongan',
               style: TextStyle(
                 fontSize: 11.5,
                 color: AppColors.muted.withOpacity(0.9),
@@ -156,7 +154,7 @@ class _BusListPageState extends State<BusListPage> {
                 onChanged: _onSearchChanged,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Cari armada',
+                  hintText: 'Cari PO Bus',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
@@ -226,7 +224,7 @@ class _BusListPageState extends State<BusListPage> {
     if (_error != null) {
       return EmptyState(
         icon: Icons.cloud_off_rounded,
-        title: 'Gagal memuat armada',
+        title: 'Gagal memuat PO Bus',
         message: _error!,
         actionLabel: 'Coba lagi',
         onAction: _load,
@@ -236,15 +234,15 @@ class _BusListPageState extends State<BusListPage> {
     if (_buses.isEmpty) {
       return EmptyState(
         icon: Icons.directions_bus_outlined,
-        title: 'Armada tidak ditemukan',
+        title: 'PO Bus tidak ditemukan',
         message:
-            'Coba ubah kata kunci pencarian atau pilih kategori armada lain.',
+            'Coba ubah kata kunci pencarian atau pilih kategori PO Bus lain.',
         actionLabel: 'Reset filter',
         onAction: () {
           _searchController.clear();
           setState(() {
             _query = '';
-            _category = '';
+            _category = 'big_bus';
           });
           _load();
         },

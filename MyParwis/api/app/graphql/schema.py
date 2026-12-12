@@ -68,8 +68,23 @@ class BusType:
     category: str
     category_label: str
     capacity: int
+    seat_count: int
+    unit_count: int
     facilities: list[str]
     description: Optional[str]
+    address: Optional[str]
+    whatsapp: Optional[str]
+    instagram: Optional[str]
+    email: Optional[str]
+    facebook: Optional[str]
+    official_link: Optional[str]
+    video_url: Optional[str]
+    video_path: Optional[str]
+    video_path_url: Optional[str]
+    logo_path: Optional[str]
+    logo_url: Optional[str]
+    terms: Optional[str]
+    payment_terms: Optional[str]
     price_per_day: float
     price_label: str
     status: str
@@ -316,8 +331,18 @@ class BusInput:
     price_per_day: float
     status: str
     plate_number: Optional[str] = None
+    unit_count: Optional[int] = 1
     facilities: Optional[list[str]] = None
     description: Optional[str] = None
+    address: Optional[str] = None
+    whatsapp: Optional[str] = None
+    instagram: Optional[str] = None
+    email: Optional[str] = None
+    facebook: Optional[str] = None
+    official_link: Optional[str] = None
+    video_url: Optional[str] = None
+    terms: Optional[str] = None
+    payment_terms: Optional[str] = None
     sort_order: Optional[int] = 0
 
 
@@ -451,22 +476,39 @@ def _payment_query():
 
 def _bus_values(payload: BusPayload) -> dict:
     if payload.category not in Bus.category_labels():
-        raise GraphQLError("Kategori armada tidak valid.")
+        raise GraphQLError("Kategori PO Bus tidak valid.")
     if payload.status not in Bus.status_labels():
-        raise GraphQLError("Status armada tidak valid.")
+        raise GraphQLError("Status PO Bus tidak valid.")
     return {
         "name": payload.name.strip(),
         "plate_number": payload.plate_number.strip() if payload.plate_number else None,
         "category": payload.category,
         "capacity": payload.capacity,
+        "unit_count": payload.unit_count or 1,
         "facilities": [
             str(item).strip() for item in (payload.facilities or []) if str(item).strip()
         ],
-        "description": payload.description,
+        "description": _optional(payload.description),
+        "address": _optional(payload.address),
+        "whatsapp": _optional(payload.whatsapp),
+        "instagram": _optional(payload.instagram),
+        "email": _optional(payload.email),
+        "facebook": _optional(payload.facebook),
+        "official_link": _optional(payload.official_link),
+        "video_url": _optional(payload.video_url),
+        "terms": _optional(payload.terms),
+        "payment_terms": _optional(payload.payment_terms),
         "price_per_day": payload.price_per_day,
         "status": payload.status,
         "sort_order": payload.sort_order or 0,
     }
+
+
+def _optional(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 def _slugify(value: str) -> str:
@@ -494,7 +536,7 @@ def _load_bus(db: Session, bus_id: int) -> Bus:
         .execution_options(populate_existing=True)
     )
     if bus is None:
-        raise GraphQLError("Armada tidak ditemukan.")
+        raise GraphQLError("PO Bus tidak ditemukan.")
     return bus
 
 
@@ -597,7 +639,7 @@ class Query:
         db = _db(info)
         bus = db.get(Bus, bus_id)
         if bus is None or bus.status != Bus.STATUS_ACTIVE:
-            raise GraphQLError("Armada tidak ditemukan.")
+            raise GraphQLError("PO Bus tidak ditemukan.")
         if end_date < start_date:
             raise GraphQLError("Tanggal selesai tidak boleh sebelum tanggal mulai.")
         return AvailabilityType(
@@ -1065,13 +1107,14 @@ class Mutation:
         bus = _load_bus(db, id)
         if db.scalar(select(Booking.id).where(Booking.bus_id == bus.id).limit(1)) is not None:
             raise ApiError(
-                422, "Armada memiliki riwayat pesanan. Ubah status menjadi nonaktif."
+                422, "PO Bus memiliki riwayat pesanan. Ubah status menjadi nonaktif."
             )
         for photo in list(bus.photos):
             delete_file(photo.path)
+        delete_file(bus.video_path)
         db.delete(bus)
         db.commit()
-        return MessageResultType(message="Armada berhasil dihapus.")
+        return MessageResultType(message="PO Bus berhasil dihapus.")
 
 
 schema = strawberry.Schema(query=Query, mutation=Mutation)

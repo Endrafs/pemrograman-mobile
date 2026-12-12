@@ -83,6 +83,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('/buses/{bus}/photos', [AdminController::class, 'storeBusPhoto']);
             Route::delete('/buses/{bus}/photos/{photo}', [AdminController::class, 'destroyBusPhoto']);
             Route::post('/buses/{bus}/photos/{photo}/primary', [AdminController::class, 'primaryBusPhoto']);
+            Route::post('/buses/{bus}/video', [AdminController::class, 'storeBusVideo']);
+            Route::delete('/buses/{bus}/video', [AdminController::class, 'destroyBusVideo']);
+            Route::post('/buses/{bus}/logo', [AdminController::class, 'storeBusLogo']);
+            Route::delete('/buses/{bus}/logo', [AdminController::class, 'destroyBusLogo']);
 
             Route::get('/settings', [AdminController::class, 'settings']);
             Route::put('/settings', [AdminController::class, 'updateSettings']);

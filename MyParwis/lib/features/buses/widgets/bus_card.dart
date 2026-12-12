@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:myparwis/core/theme/app_colors.dart';
 import 'package:myparwis/core/theme/glassmorphism.dart';
 import 'package:myparwis/models/bus.dart';
+import 'package:myparwis/shared/widgets/bus_logo_view.dart';
 import 'package:myparwis/shared/widgets/bus_photo_view.dart';
 
 class BusCard extends StatelessWidget {
@@ -19,6 +20,8 @@ class BusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+
     return LiquidGlass(
       borderRadius: 22,
       blur: 16,
@@ -51,19 +54,38 @@ class BusCard extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.black.withOpacity(0.6),
-                        borderRadius: BorderRadius.circular(4),
+                        color: accent.withOpacity(0.85),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        bus.name[0].toUpperCase(),
+                        bus.categoryLabel.isEmpty
+                            ? (bus.isBigBus ? 'Big Bus' : 'Medium Bus')
+                            : bus.categoryLabel,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
+                  if (bus.hasVideo)
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.black.withOpacity(0.6),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 15,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               Padding(
@@ -73,9 +95,18 @@ class BusCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        BusLogoView(
+                          name: bus.name,
+                          url: bus.logoUrl,
+                          size: 32,
+                          radius: 9,
+                        ),
+                        const SizedBox(width: 9),
                         Expanded(
                           child: Text(
                             bus.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: AppColors.text,
                               fontSize: 15,
@@ -85,38 +116,36 @@ class BusCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Row(
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
                       children: [
-                        Icon(
-                          Icons.directions_bus_outlined,
-                          size: 12,
-                          color: AppColors.muted,
+                        _CardMeta(
+                          icon: Icons.event_seat_outlined,
+                          label: '${bus.seatCount} kursi',
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${bus.capacity} kursi',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 11,
-                          ),
+                        _CardMeta(
+                          icon: Icons.inventory_2_outlined,
+                          label: '${bus.unitCount} unit',
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 5),
                     Row(
                       children: [
                         Icon(
                           Icons.monetization_on_outlined,
                           size: 12,
-                          color: AppColors.muted,
+                          color: accent,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${bus.priceLabel} / hari',
                           style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 11,
+                            color: accent,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -126,7 +155,7 @@ class BusCard extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.favorite_border,
+                          Icons.checklist_rounded,
                           size: 12,
                           color: AppColors.muted,
                         ),
@@ -147,6 +176,25 @@ class BusCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CardMeta extends StatelessWidget {
+  const _CardMeta({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 12, color: AppColors.muted),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(color: AppColors.muted, fontSize: 11)),
+      ],
     );
   }
 }

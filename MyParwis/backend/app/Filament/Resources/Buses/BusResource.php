@@ -20,11 +20,11 @@ class BusResource extends Resource
 
     protected static ?string $navigationGroup = 'Master Data';
 
-    protected static ?string $navigationLabel = 'Armada';
+    protected static ?string $navigationLabel = 'PO Bus';
 
-    protected static ?string $modelLabel = 'Armada';
+    protected static ?string $modelLabel = 'PO Bus';
 
-    protected static ?string $pluralModelLabel = 'Armada';
+    protected static ?string $pluralModelLabel = 'PO Bus';
 
     public static function form(Form $form): Form
     {

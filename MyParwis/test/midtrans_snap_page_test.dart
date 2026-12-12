@@ -15,10 +15,7 @@ void main() {
       ),
       isTrue,
     );
-    expect(
-      isMidtransFinishUrl('https://example.com/payment/finish'),
-      isTrue,
-    );
+    expect(isMidtransFinishUrl('https://example.com/payment/finish'), isTrue);
   });
 
   test('does not treat the Snap payment page as a finish redirect', () {

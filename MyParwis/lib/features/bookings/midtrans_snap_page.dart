@@ -96,8 +96,7 @@ class _MidtransSnapPageState extends State<MidtransSnapPage> {
             }
             setState(() {
               _loading = false;
-              _error =
-                  'Halaman pembayaran gagal dimuat. Periksa koneksi internet lalu coba lagi.';
+              _error = 'Halaman pembayaran gagal dimuat. Periksa koneksi internet lalu coba lagi.';
             });
           },
         ),

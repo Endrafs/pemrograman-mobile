@@ -57,7 +57,6 @@ class Bus(Base):
 
     CATEGORY_BIG_BUS = "big_bus"
     CATEGORY_MEDIUM_BUS = "medium_bus"
-    CATEGORY_PREMIUM = "premium"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255))
@@ -65,8 +64,20 @@ class Bus(Base):
     plate_number: Mapped[str | None] = mapped_column(String(255), nullable=True)
     category: Mapped[str] = mapped_column(String(255), default=CATEGORY_BIG_BUS)
     capacity: Mapped[int] = mapped_column(Integer, default=0)
+    unit_count: Mapped[int] = mapped_column(Integer, default=1)
     facilities: Mapped[list | None] = mapped_column(JSON, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    instagram: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    facebook: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    official_link: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    video_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    video_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    logo_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    terms: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payment_terms: Mapped[str | None] = mapped_column(Text, nullable=True)
     price_per_day: Mapped[Decimal] = mapped_column(Numeric(15, 2), default=0)
     status: Mapped[str] = mapped_column(String(255), default=STATUS_ACTIVE)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
@@ -92,8 +103,18 @@ class Bus(Base):
         return {
             Bus.CATEGORY_BIG_BUS: "Big Bus",
             Bus.CATEGORY_MEDIUM_BUS: "Medium Bus",
-            Bus.CATEGORY_PREMIUM: "Premium",
         }
+
+    @staticmethod
+    def seat_options() -> dict[str, list[int]]:
+        return {
+            Bus.CATEGORY_BIG_BUS: [50, 59],
+            Bus.CATEGORY_MEDIUM_BUS: [30],
+        }
+
+    @staticmethod
+    def allowed_seats(category: str) -> list[int]:
+        return Bus.seat_options().get(category, [])
 
     @staticmethod
     def status_labels() -> dict[str, str]:

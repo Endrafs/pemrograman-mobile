@@ -65,7 +65,7 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         _busError = error is ApiException
             ? error.message
-            : 'Armada gagal dimuat.';
+            : 'PO Bus gagal dimuat.';
       });
     } finally {
       if (mounted) {
@@ -167,7 +167,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 18),
             Text(
-              'Biaya tujuan akan ditambahkan ke total sewa armada saat Anda membuat pesanan.',
+              'Biaya tujuan akan ditambahkan ke total sewa PO Bus saat Anda membuat pesanan.',
               style: TextStyle(
                 color: AppColors.muted,
                 fontSize: 12.5,
@@ -183,7 +183,7 @@ class _HomePageState extends State<HomePage> {
                   Navigator.of(sheetContext).pop();
                   _openBuses();
                 },
-                child: const Text('Lihat armada tersedia'),
+                child: const Text('Lihat PO Bus tersedia'),
               ),
             ),
           ],
@@ -280,7 +280,7 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Armada pilihan',
+                        'PO Bus pilihan',
                         style: TextStyle(
                           color: AppColors.text,
                           fontSize: 15,
@@ -336,7 +336,7 @@ class _HomePageState extends State<HomePage> {
 
     if (_buses.isEmpty) {
       return const _InlineError(
-        message: 'Belum ada armada yang tersedia saat ini.',
+        message: 'Belum ada PO Bus yang tersedia saat ini.',
       );
     }
 
@@ -393,7 +393,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               Text(
-                'Bus pariwisata terpercaya',
+                'PO Bus pariwisata terpercaya',
                 style: TextStyle(color: AppColors.muted, fontSize: 10.5),
               ),
             ],
@@ -447,7 +447,7 @@ class _SearchBar extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Cari armada',
+                'Cari PO Bus',
                 style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ),
@@ -583,7 +583,7 @@ class _HeroCard extends StatelessWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Jelajahi armada'),
+                        Text('Jelajahi PO Bus'),
                         SizedBox(width: 6),
                         Icon(Icons.arrow_forward_rounded, size: 15),
                       ],

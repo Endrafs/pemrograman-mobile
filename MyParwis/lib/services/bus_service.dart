@@ -24,7 +24,7 @@ class BusService {
     if (data is Map<String, dynamic>) {
       return Bus.fromJson(data);
     }
-    throw StateError('Data armada tidak ditemukan.');
+    throw StateError('Data PO Bus tidak ditemukan.');
   }
 
   Future<List<Destination>> fetchDestinations() async {

@@ -20,7 +20,8 @@ class BusController extends Controller
                 $search = '%'.$request->string('search')->trim().'%';
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('name', 'like', $search)
-                        ->orWhere('plate_number', 'like', $search);
+                        ->orWhere('plate_number', 'like', $search)
+                        ->orWhere('address', 'like', $search);
                 });
             })
             ->when($request->filled('category'), fn (Builder $query) => $query->where('category', $request->string('category')))

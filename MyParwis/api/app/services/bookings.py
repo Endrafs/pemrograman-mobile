@@ -52,13 +52,13 @@ class BookingService:
     # ------------------------------------------------------------------
     # Availability
     # ------------------------------------------------------------------
-    def is_bus_available(
+    def overlapping_booking_count(
         self,
         bus: Bus,
         start: date,
         end: date,
         ignore_booking_id: int | None = None,
-    ) -> bool:
+    ) -> int:
         query = select(Booking.id).where(
             Booking.bus_id == bus.id,
             Booking.status.in_(Booking.BLOCKING_STATUSES),
@@ -67,7 +67,28 @@ class BookingService:
         )
         if ignore_booking_id is not None:
             query = query.where(Booking.id != ignore_booking_id)
-        return self.db.scalar(query.limit(1)) is None
+        return len(self.db.scalars(query).all())
+
+    def availability_summary(self, bus: Bus, start: date, end: date) -> dict[str, int | bool]:
+        unit_count = max(int(bus.unit_count or 1), 1)
+        booked_units = self.overlapping_booking_count(bus, start, end)
+        available_units = max(unit_count - booked_units, 0)
+        return {
+            "unit_count": unit_count,
+            "booked_units": booked_units,
+            "available_units": available_units,
+            "available": available_units > 0,
+        }
+
+    def is_bus_available(
+        self,
+        bus: Bus,
+        start: date,
+        end: date,
+        ignore_booking_id: int | None = None,
+    ) -> bool:
+        unit_count = max(int(bus.unit_count or 1), 1)
+        return self.overlapping_booking_count(bus, start, end, ignore_booking_id) < unit_count
 
     # ------------------------------------------------------------------
     # Create / cancel
@@ -77,8 +98,8 @@ class BookingService:
         if bus is None or bus.status != Bus.STATUS_ACTIVE:
             raise ApiError(
                 422,
-                "Armada tidak tersedia atau sedang tidak aktif.",
-                {"bus_id": ["Armada tidak tersedia atau sedang tidak aktif."]},
+                "PO Bus tidak tersedia atau sedang tidak aktif.",
+                {"bus_id": ["PO Bus tidak tersedia atau sedang tidak aktif."]},
             )
 
         destination = None
@@ -110,7 +131,7 @@ class BookingService:
 
         if not self.is_bus_available(bus, start, end):
             message = (
-                "Armada sudah dipesan pada rentang tanggal tersebut. "
+                "PO Bus sudah dipesan penuh pada rentang tanggal tersebut. "
                 "Pilih tanggal atau armada lain."
             )
             raise ApiError(422, message, {"start_date": [message]})

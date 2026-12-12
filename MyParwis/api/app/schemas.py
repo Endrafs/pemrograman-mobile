@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -69,11 +69,37 @@ class BusPayload(BaseModel):
     plate_number: str | None = Field(default=None, max_length=30)
     category: str = Field(min_length=1, max_length=30)
     capacity: int = Field(ge=1, le=200)
+    unit_count: int | None = Field(default=1, ge=1, le=999)
     facilities: list[str] | None = None
     description: str | None = None
+    address: str | None = None
+    whatsapp: str | None = Field(default=None, max_length=30)
+    instagram: str | None = Field(default=None, max_length=100)
+    email: str | None = Field(default=None, max_length=255)
+    facebook: str | None = Field(default=None, max_length=255)
+    official_link: str | None = Field(default=None, max_length=512)
+    video_url: str | None = Field(default=None, max_length=512)
+    terms: str | None = None
+    payment_terms: str | None = None
     price_per_day: float = Field(ge=0)
     status: str = Field(min_length=1, max_length=30)
     sort_order: int | None = Field(default=0, ge=0, le=9999)
+
+    @model_validator(mode="after")
+    def validate_seats(self) -> "BusPayload":
+        allowed = {
+            "big_bus": [50, 59],
+            "medium_bus": [30],
+        }
+        if self.category not in allowed:
+            raise ValueError("Kategori PO Bus harus Big Bus atau Medium Bus.")
+        if self.capacity not in allowed[self.category]:
+            options = " / ".join(str(seat) for seat in allowed[self.category])
+            raise ValueError(f"Jumlah seat untuk kategori ini harus {options}.")
+        if self.email and self.email.strip():
+            if not EMAIL_RE.match(self.email.strip()):
+                raise ValueError("Format email reservasi tidak valid.")
+        return self
 
 
 class SettingsPayload(BaseModel):

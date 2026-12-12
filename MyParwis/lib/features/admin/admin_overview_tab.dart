@@ -147,7 +147,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                       Expanded(
                         child: AdminStatCard(
                           icon: Icons.directions_bus_filled_rounded,
-                          label: 'Total armada',
+                          label: 'Total PO Bus',
                           value: '${stats.totalBuses}',
                           unit: 'Unit',
                           caption: '${stats.activeBuses} aktif',
@@ -225,7 +225,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                       Expanded(
                         child: AdminQuickAction(
                           icon: Icons.directions_bus_filled_rounded,
-                          label: 'Kelola Armada',
+                          label: 'Kelola PO Bus',
                           color: accent,
                           onTap: () => widget.onSelectTab(1),
                         ),
@@ -249,7 +249,7 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
                       Expanded(
                         child: AdminQuickAction(
                           icon: Icons.add_circle_outline_rounded,
-                          label: 'Tambah Armada',
+                          label: 'Tambah PO Bus',
                           color: AppColors.success,
                           onTap: widget.onAddBus,
                         ),
@@ -370,7 +370,7 @@ class _OperationalCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Status Operasional Armada',
+                  'Status Operasional PO Bus',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

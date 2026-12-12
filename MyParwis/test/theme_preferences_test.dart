@@ -26,28 +26,30 @@ void main() {
     expect(state.accent, AppSettings.fallback.accent);
   });
 
-  test('theme mode is saved to the device and restored on next launch',
-      () async {
-    SharedPreferences.setMockInitialValues({});
+  test(
+    'theme mode is saved to the device and restored on next launch',
+    () async {
+      SharedPreferences.setMockInitialValues({});
 
-    final state = AppState(autoDetectServer: false);
-    addTearDown(state.dispose);
+      final state = AppState(autoDetectServer: false);
+      addTearDown(state.dispose);
 
-    await state.setThemeMode(ThemeMode.light);
-    expect(state.themeMode, ThemeMode.light);
-    expect(await TokenStorage().readThemeMode(), 'light');
+      await state.setThemeMode(ThemeMode.light);
+      expect(state.themeMode, ThemeMode.light);
+      expect(await TokenStorage().readThemeMode(), 'light');
 
-    final restored = AppState(
-      autoDetectServer: false,
-      settingsService: _HangingSettingsService(),
-    );
-    addTearDown(restored.dispose);
+      final restored = AppState(
+        autoDetectServer: false,
+        settingsService: _HangingSettingsService(),
+      );
+      addTearDown(restored.dispose);
 
-    await restored.init();
+      await restored.init();
 
-    expect(restored.themeMode, ThemeMode.light);
-    expect(restored.resolveBrightness(Brightness.dark), Brightness.light);
-  });
+      expect(restored.themeMode, ThemeMode.light);
+      expect(restored.resolveBrightness(Brightness.dark), Brightness.light);
+    },
+  );
 
   test('system theme mode follows the platform brightness', () async {
     SharedPreferences.setMockInitialValues({});

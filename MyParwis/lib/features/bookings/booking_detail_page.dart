@@ -738,7 +738,7 @@ class _TripCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      bus?.name ?? 'Armada',
+                      bus?.name ?? 'PO Bus',
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 15,

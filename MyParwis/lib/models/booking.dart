@@ -370,15 +370,32 @@ class Booking {
 }
 
 class BusAvailability {
-  const BusAvailability({required this.available, required this.days});
+  const BusAvailability({
+    required this.available,
+    required this.days,
+    this.unitCount = 1,
+    this.bookedUnits = 0,
+    this.availableUnits = 1,
+  });
 
   final bool available;
   final int days;
+  final int unitCount;
+  final int bookedUnits;
+  final int availableUnits;
 
   factory BusAvailability.fromJson(Map<String, dynamic> json) {
+    final unitCount = (json['unit_count'] as num?)?.toInt() ?? 1;
+    final bookedUnits = (json['booked_units'] as num?)?.toInt() ?? 0;
+
     return BusAvailability(
       available: json['available'] == true,
       days: (json['days'] as num?)?.toInt() ?? 1,
+      unitCount: unitCount,
+      bookedUnits: bookedUnits,
+      availableUnits:
+          (json['available_units'] as num?)?.toInt() ??
+          (unitCount - bookedUnits).clamp(0, unitCount),
     );
   }
 }

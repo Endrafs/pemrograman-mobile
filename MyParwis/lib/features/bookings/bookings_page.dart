@@ -176,7 +176,7 @@ class _BookingsPageState extends State<BookingsPage> {
         icon: Icons.receipt_long_outlined,
         title: 'Belum ada pesanan',
         message: 'Pesanan yang Anda buat akan muncul di sini beserta status pembayarannya.',
-        actionLabel: widget.onOpenBuses == null ? null : 'Cari armada',
+        actionLabel: widget.onOpenBuses == null ? null : 'Cari PO Bus',
         onAction: widget.onOpenBuses,
       );
     }
@@ -311,7 +311,7 @@ class _BookingCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  booking.bus?.name ?? 'Armada',
+                                  booking.bus?.name ?? 'PO Bus',
                                   style: TextStyle(
                                     color: AppColors.text,
                                     fontSize: 14,

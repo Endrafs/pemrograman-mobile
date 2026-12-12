@@ -6,6 +6,7 @@ import '../../core/theme/glassmorphism.dart';
 import '../../shared/widgets/appearance_sheet.dart';
 import '../../shared/widgets/brand_mark.dart';
 import '../../state/app_state.dart';
+import '../status/status_server_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -153,6 +154,17 @@ class ProfilePage extends StatelessWidget {
                       color: accent,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white.withOpacity(0.25)),
+                    ),
+                  ),
+                ),
+                const _PanelDivider(),
+                _MenuRow(
+                  icon: Icons.monitor_heart_outlined,
+                  title: 'Status server',
+                  subtitle: 'Cek koneksi API dan database',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StatusServerPage(),
                     ),
                   ),
                 ),

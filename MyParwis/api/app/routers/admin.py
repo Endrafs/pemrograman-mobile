@@ -20,7 +20,8 @@ from ..serializers import (
 )
 from ..services.bookings import BookingService, load_booking, load_bookings
 from ..services.settings import current_settings
-from ..services.storage import delete_file, save_upload
+from ..services.storage import delete_file, save_upload, save_video_upload
+from ..services.video_importer import import_bus_video
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(get_admin_user)])
 
@@ -40,7 +41,7 @@ def _load_bus(db: Session, bus_id: int) -> Bus:
         .execution_options(populate_existing=True)
     )
     if bus is None:
-        raise ApiError(404, "Armada tidak ditemukan.")
+        raise ApiError(404, "PO Bus tidak ditemukan.")
     return bus
 
 
@@ -65,10 +66,10 @@ def _unique_slug(db: Session, name: str, ignore_id: int | None = None) -> str:
 
 def _bus_values(payload: BusPayload) -> dict:
     if payload.category not in Bus.category_labels():
-        message = "Kategori armada tidak valid."
+        message = "Kategori PO Bus tidak valid."
         raise ApiError(422, message, {"category": [message]})
     if payload.status not in Bus.status_labels():
-        message = "Status armada tidak valid."
+        message = "Status PO Bus tidak valid."
         raise ApiError(422, message, {"status": [message]})
 
     return {
@@ -76,16 +77,33 @@ def _bus_values(payload: BusPayload) -> dict:
         "plate_number": (payload.plate_number.strip() if payload.plate_number else None),
         "category": payload.category,
         "capacity": payload.capacity,
+        "unit_count": payload.unit_count or 1,
         "facilities": [
             str(facility).strip()
             for facility in (payload.facilities or [])
             if str(facility).strip()
         ],
-        "description": payload.description,
+        "description": _optional_text(payload.description),
+        "address": _optional_text(payload.address),
+        "whatsapp": _optional_text(payload.whatsapp),
+        "instagram": _optional_text(payload.instagram),
+        "email": _optional_text(payload.email),
+        "facebook": _optional_text(payload.facebook),
+        "official_link": _optional_text(payload.official_link),
+        "video_url": _optional_text(payload.video_url),
+        "terms": _optional_text(payload.terms),
+        "payment_terms": _optional_text(payload.payment_terms),
         "price_per_day": payload.price_per_day,
         "status": payload.status,
         "sort_order": payload.sort_order or 0,
     }
+
+
+def _optional_text(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 def _payment_query():
@@ -390,6 +408,12 @@ def admin_store_bus(payload: BusPayload, db: Session = Depends(get_db)):
     bus = Bus(**values, slug=_unique_slug(db, values["name"]))
     db.add(bus)
     db.commit()
+
+    # Unduh tautan Drive/MP4 ke penyimpanan lokal agar hero dapat diputar
+    # otomatis tanpa tombol play.
+    if import_bus_video(bus):
+        db.commit()
+
     return {"data": bus_dict(_load_bus(db, bus.id))}
 
 
@@ -398,10 +422,19 @@ def admin_update_bus(
     bus_id: int, payload: BusPayload, db: Session = Depends(get_db)
 ):
     bus = _load_bus(db, bus_id)
-    for field, value in _bus_values(payload).items():
+    previous_video_url = bus.video_url
+    values = _bus_values(payload)
+    for field, value in values.items():
         setattr(bus, field, value)
     bus.updated_at = datetime.utcnow()
     db.commit()
+
+    if values["video_url"] and (
+        values["video_url"] != previous_video_url or not bus.video_path
+    ):
+        if import_bus_video(bus, replace=values["video_url"] != previous_video_url):
+            db.commit()
+
     return {"data": bus_dict(_load_bus(db, bus.id))}
 
 
@@ -411,14 +444,16 @@ def admin_destroy_bus(bus_id: int, db: Session = Depends(get_db)):
     if db.scalar(select(Booking.id).where(Booking.bus_id == bus.id).limit(1)) is not None:
         raise ApiError(
             422,
-            "Armada memiliki riwayat pesanan. Ubah status menjadi nonaktif.",
+            "PO Bus memiliki riwayat pesanan. Ubah status menjadi nonaktif.",
         )
 
     for photo in list(bus.photos):
         delete_file(photo.path)
+    delete_file(bus.video_path)
+    delete_file(bus.logo_path)
     db.delete(bus)
     db.commit()
-    return {"message": "Armada berhasil dihapus."}
+    return {"message": "PO Bus berhasil dihapus."}
 
 
 @router.post("/buses/{bus_id}/photos", status_code=201)
@@ -436,7 +471,7 @@ async def admin_store_bus_photo(
         filename=photo.filename,
         content_type=photo.content_type,
         folder="bus-photos",
-        field_label="Foto bus",
+        field_label="Foto PO Bus",
     )
 
     make_primary = is_primary or not bus.photos
@@ -464,7 +499,7 @@ def admin_destroy_bus_photo(
     bus = _load_bus(db, bus_id)
     photo = db.get(BusPhoto, photo_id)
     if photo is None or photo.bus_id != bus.id:
-        raise ApiError(422, "Foto tidak termasuk armada ini.")
+        raise ApiError(422, "Foto tidak termasuk PO Bus ini.")
 
     was_primary = photo.is_primary
     delete_file(photo.path)
@@ -491,11 +526,79 @@ def admin_primary_bus_photo(
     bus = _load_bus(db, bus_id)
     photo = db.get(BusPhoto, photo_id)
     if photo is None or photo.bus_id != bus.id:
-        raise ApiError(422, "Foto tidak termasuk armada ini.")
+        raise ApiError(422, "Foto tidak termasuk PO Bus ini.")
 
     for existing in bus.photos:
         existing.is_primary = False
     photo.is_primary = True
+    db.commit()
+    return {"data": bus_dict(_load_bus(db, bus.id))}
+
+
+@router.post("/buses/{bus_id}/video", status_code=201)
+async def admin_store_bus_video(
+    bus_id: int,
+    video: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    bus = _load_bus(db, bus_id)
+    data = await video.read()
+
+    path = save_video_upload(
+        data,
+        filename=video.filename,
+        content_type=video.content_type,
+        folder="bus-videos",
+        field_label="Video PO Bus",
+    )
+
+    delete_file(bus.video_path)
+    bus.video_path = path
+    bus.updated_at = datetime.utcnow()
+    db.commit()
+    return {"data": bus_dict(_load_bus(db, bus.id))}
+
+
+@router.delete("/buses/{bus_id}/video")
+def admin_destroy_bus_video(bus_id: int, db: Session = Depends(get_db)):
+    bus = _load_bus(db, bus_id)
+    delete_file(bus.video_path)
+    bus.video_path = None
+    bus.updated_at = datetime.utcnow()
+    db.commit()
+    return {"data": bus_dict(_load_bus(db, bus.id))}
+
+
+@router.post("/buses/{bus_id}/logo", status_code=201)
+async def admin_store_bus_logo(
+    bus_id: int,
+    logo: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    bus = _load_bus(db, bus_id)
+    data = await logo.read()
+
+    path = save_upload(
+        data,
+        filename=logo.filename,
+        content_type=logo.content_type,
+        folder="bus-logos",
+        field_label="Logo PO Bus",
+    )
+
+    delete_file(bus.logo_path)
+    bus.logo_path = path
+    bus.updated_at = datetime.utcnow()
+    db.commit()
+    return {"data": bus_dict(_load_bus(db, bus.id))}
+
+
+@router.delete("/buses/{bus_id}/logo")
+def admin_destroy_bus_logo(bus_id: int, db: Session = Depends(get_db)):
+    bus = _load_bus(db, bus_id)
+    delete_file(bus.logo_path)
+    bus.logo_path = None
+    bus.updated_at = datetime.utcnow()
     db.commit()
     return {"data": bus_dict(_load_bus(db, bus.id))}
 

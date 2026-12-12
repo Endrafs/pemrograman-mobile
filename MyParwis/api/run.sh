@@ -17,6 +17,17 @@ if [ ! -f "../backend/.env" ]; then
   echo "Peringatan: backend/.env tidak ditemukan. Nilai bawaan akan dipakai." >&2
 fi
 
+# Cegah bentrok dengan container Docker yang memakai port yang sama. Tanpa
+# pemeriksaan ini uvicorn gagal dengan pesan "address already in use" yang
+# membingungkan, sementara Docker juga tidak bisa memetakan port 8000.
+if command -v ss >/dev/null 2>&1 && ss -ltn "sport = :$PORT" 2>/dev/null | grep -q LISTEN; then
+  echo "Port $PORT sudah dipakai. Jika container Docker MyParwis sedang berjalan," >&2
+  echo "gunakan 'docker compose up -d' atau hentikan container dulu:" >&2
+  echo "  docker compose stop api" >&2
+  echo "Jika ada proses lain, hentikan dengan: fuser -k ${PORT}/tcp" >&2
+  exit 1
+fi
+
 if [ "$RELOAD" = "1" ]; then
   exec python3 -m uvicorn app.main:app --host "$HOST" --port "$PORT" --reload
 fi

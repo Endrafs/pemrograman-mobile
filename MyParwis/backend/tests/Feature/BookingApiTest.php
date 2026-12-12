@@ -65,7 +65,41 @@ class BookingApiTest extends TestCase
         $this->getJson("/api/buses/{$bus->id}/availability?start_date={$start}&end_date={$end}")
             ->assertOk()
             ->assertJsonPath('data.available', true)
-            ->assertJsonPath('data.days', 2);
+            ->assertJsonPath('data.days', 2)
+            ->assertJsonPath('data.unit_count', 1)
+            ->assertJsonPath('data.booked_units', 0)
+            ->assertJsonPath('data.available_units', 1);
+    }
+
+    public function test_unit_count_allows_parallel_bookings_until_limit(): void
+    {
+        $bus = $this->makeBus(['unit_count' => 2]);
+        $dates = [
+            'start_date' => now()->addDays(8)->toDateString(),
+            'end_date' => now()->addDays(10)->toDateString(),
+        ];
+
+        $this->makeBooking(User::factory()->create(), $bus, $dates);
+        $this->makeBooking(User::factory()->create(), $bus, $dates);
+
+        $start = $dates['start_date'];
+        $end = $dates['end_date'];
+
+        $this->getJson("/api/buses/{$bus->id}/availability?start_date={$start}&end_date={$end}")
+            ->assertOk()
+            ->assertJsonPath('data.unit_count', 2)
+            ->assertJsonPath('data.booked_units', 2)
+            ->assertJsonPath('data.available_units', 0)
+            ->assertJsonPath('data.available', false);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson('/api/bookings', [
+            'bus_id' => $bus->id,
+            ...$dates,
+            'pickup_point' => 'Terminal Purabaya',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('start_date');
     }
 
     public function test_customer_can_create_booking_and_get_dp_calculation(): void

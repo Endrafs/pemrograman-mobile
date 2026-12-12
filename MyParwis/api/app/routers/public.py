@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
 from sqlalchemy import or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
+from ..config import settings
 from ..database import get_db
 from ..errors import ApiError
 from ..models import AppSetting, Bus, Destination
@@ -16,24 +18,54 @@ from ..services.settings import current_settings
 router = APIRouter(tags=["public"])
 
 
+def _server_time() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
 @router.get("/health")
 def health(db: Session = Depends(get_db)):
+    """Status API + koneksi database.
+
+    Dipakai aplikasi Flutter untuk membedakan "API mati" (jaringan gagal)
+    dari "API hidup tetapi database mati" (HTTP 503), sesuai modul praktikum.
+    """
+    now = _server_time()
+
     try:
+        # MySQL membalas SELECT VERSION(); SQLite (dipakai unit test) tidak
+        # punya fungsi ini, jadi cukup pastikan koneksi hidup.
         db.execute(text("SELECT 1"))
-        database = "connected"
+        try:
+            mysql_version = db.execute(text("SELECT VERSION()")).scalar()
+        except Exception:  # noqa: BLE001 - SQLite dan server lain
+            mysql_version = None
     except Exception as exception:  # noqa: BLE001 - health must never crash
-        return {
-            "status": "error",
-            "app": "MyParwis API",
-            "database": "disconnected",
-            "message": str(exception),
-        }
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "error",
+                "app": settings.app_name,
+                "waktu_server": now,
+                "time": now,
+                "database": "error",
+                "mysql_version": None,
+                "midtrans_mode": settings.midtrans_mode,
+                "midtrans_configured": settings.midtrans_configured,
+                "midtrans_client_configured": settings.midtrans_client_configured,
+                "message": str(exception),
+            },
+        )
 
     return {
         "status": "ok",
-        "app": "MyParwis API",
-        "database": database,
-        "time": __import__("datetime").datetime.now().astimezone().isoformat(),
+        "app": settings.app_name,
+        "waktu_server": now,
+        "time": now,
+        "database": "connected",
+        "mysql_version": mysql_version,
+        "midtrans_mode": settings.midtrans_mode,
+        "midtrans_configured": settings.midtrans_configured,
+        "midtrans_client_configured": settings.midtrans_client_configured,
     }
 
 
@@ -62,7 +94,13 @@ def list_buses(
 
     if search and search.strip():
         pattern = f"%{search.strip()}%"
-        query = query.where(or_(Bus.name.ilike(pattern), Bus.plate_number.ilike(pattern)))
+        query = query.where(
+            or_(
+                Bus.name.ilike(pattern),
+                Bus.plate_number.ilike(pattern),
+                Bus.address.ilike(pattern),
+            )
+        )
     if category:
         query = query.where(Bus.category == category)
     if min_capacity is not None:
@@ -84,7 +122,7 @@ def show_bus(bus_id: int, db: Session = Depends(get_db)):
         select(Bus).options(selectinload(Bus.photos)).where(Bus.id == bus_id)
     )
     if bus is None or bus.status != Bus.STATUS_ACTIVE:
-        raise ApiError(404, "Armada tidak ditemukan.")
+        raise ApiError(404, "PO Bus tidak ditemukan.")
     return {"data": bus_dict(bus)}
 
 
@@ -97,20 +135,21 @@ def bus_availability(
 ):
     bus = db.get(Bus, bus_id)
     if bus is None or bus.status != Bus.STATUS_ACTIVE:
-        raise ApiError(404, "Armada tidak ditemukan.")
+        raise ApiError(404, "PO Bus tidak ditemukan.")
 
     if end_date < start_date:
         message = "Tanggal selesai tidak boleh sebelum tanggal mulai."
         raise ApiError(422, message, {"end_date": [message]})
 
     service = BookingService(db)
+    summary = service.availability_summary(bus, start_date, end_date)
     return {
         "data": {
             "bus_id": bus.id,
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
             "days": (end_date - start_date).days + 1,
-            "available": service.is_bus_available(bus, start_date, end_date),
+            **summary,
         }
     }
 

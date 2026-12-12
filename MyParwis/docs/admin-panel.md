@@ -1,7 +1,9 @@
 # Panel Admin MyParwis
 
 > Proyek ini punya dua panel admin:
-> - **Filament V3** (web) di `http://127.0.0.1:8001/admin` — untuk operasional berbasis browser.
+> - **Filament V3** (web) di <http://MyParwis/admin> — untuk operasional berbasis browser.
+>   Jalankan `bash backend/admin.sh` (sekali akan meminta sudo untuk port 80 dan
+>   alias host), atau `PORT=8001 bash backend/dev.sh` sebagai fallback.
 > - **Panel admin di aplikasi Flutter** — dijelaskan di dokumen ini.
 >
 > Keduanya memakai database dan model yang sama.
@@ -10,21 +12,21 @@ Panel admin Flutter kini terhubung ke API nyata dan memakai bahasa visual yang s
 dengan aplikasi pelanggan: Pure Black AMOLED, Plus Jakarta Sans, liquid glass, aurora
 background, dan floating navigation. Tata letaknya mengikuti frame Figma MyParwisID
 (node `2-35`) dengan header kustom, sapaan besar, kartu statistik 2×2, menu cepat, dan
-ringkasan operasional armada.
+ringkasan operasional PO Bus.
 
 ## Fitur
 
 | Tab | Isi |
 | --- | --- |
-| **Dasbor** | Sapaan admin dan tanggal, kartu statistik 2×2 (total armada, total pesanan, menunggu verifikasi, pendapatan terverifikasi), menu cepat, status operasional armada (aktif/perawatan/nonaktif), daftar perlu verifikasi, dan pesanan terbaru. |
-| **Armada** | Kelola armada dengan pencarian nama/plat, filter status berhitung, kartu armada bergaya Figma, form tambah/edit lengkap, dan hapus dengan pengamanan riwayat pesanan. Aksi cepat “Tambah Armada” di dasbor langsung membuka form ini. |
-| **Pesanan** | Pencarian kode/pelanggan/armada, filter status berhitung, detail pesanan, riwayat pembayaran dan status, serta aksi konfirmasi, mulai perjalanan, selesai, dan pembatalan. |
+| **Dasbor** | Sapaan admin dan tanggal, kartu statistik 2×2 (total PO Bus, total pesanan, menunggu verifikasi, pendapatan terverifikasi), menu cepat, status operasional PO Bus (aktif/perawatan/nonaktif), daftar perlu verifikasi, dan pesanan terbaru. |
+| **PO Bus** | Kelola PO Bus Big Bus/Medium Bus dengan pencarian nama/alamat, filter status dan kategori berhitung, kartu PO Bus bergaya Figma, form lengkap (logo, kontak reservasi, alamat, video, ketentuan), unggah foto, serta hapus dengan pengamanan riwayat pesanan. Aksi cepat “Tambah PO Bus” di dasbor langsung membuka form ini. |
+| **Pesanan** | Pencarian kode/pelanggan/PO Bus, filter status berhitung, detail pesanan, riwayat pembayaran dan status, serta aksi konfirmasi, mulai perjalanan, selesai, dan pembatalan. |
 | **Pembayaran** | Ringkasan status, filter status berhitung, pencarian, pratinjau bukti transfer (bisa diperbesar), detail rekening/pesanan, serta aksi setujui dan tolak dengan alasan. |
 | **Pengaturan** | Nama perusahaan, tagline, deskripsi, kontak, alamat, warna aksen, persentase DP, dan rekening bank. Warna aksen langsung memperbarui tema aplikasi setelah disimpan. |
 
 Header admin memakai brand mark MyParwis, tagline “Your Comfort is Our Priority”, pill
 **ADMIN**, dan menu hamburger berisi muat ulang data, pengaturan, dan keluar. Urutan
-navigasi mengikuti Figma: **Dasbor → Armada → Pesanan → Pembayaran**.
+navigasi mengikuti Figma: **Dasbor → PO Bus → Pesanan → Pembayaran**.
 
 Aksi yang mengubah data otomatis menyegarkan tab lain melalui sinyal refresh bersama,
 sehingga dasbor dan daftar pembayaran tidak menampilkan angka lama.
@@ -35,11 +37,11 @@ sehingga dasbor dan daftar pembayaran tidak menampilkan angka lama.
   sehingga tidak lagi mengalami bottom overflow pada “Ringkasan operasional” di layar
   sempit (diuji pada lebar 430 px).
 - `AdminReveal` memberi animasi fade + slide bertahap pada setiap seksi dasbor, kartu
-  armada, pesanan, pembayaran, dan seksi pengaturan.
+  PO Bus, pesanan, pembayaran, dan seksi pengaturan.
 - Nilai statistik memakai `AnimatedSwitcher`, bar operasional tumbuh dengan
   `TweenAnimationBuilder`, tombol menu cepat memberi efek tekan (`AnimatedScale`), dan
   perpindahan tab memakai transisi fade/slide halus.
-- Status armada memakai warna konsisten: hijau **aktif**, kuning **perawatan**, merah
+- Status PO Bus memakai warna konsisten: hijau **aktif**, kuning **perawatan**, merah
   **nonaktif**. Tombol “Periksa” pada daftar verifikasi memakai warna aksen.
 
 ## API Admin
@@ -59,10 +61,17 @@ Semua endpoint berada di bawah `auth:sanctum` dan middleware `EnsureUserIsAdmin`
 | `GET` | `/api/admin/payments` | Daftar pembayaran (`status`, `type`, `search`) |
 | `POST` | `/api/admin/payments/{id}/approve` | Setujui pembayaran |
 | `POST` | `/api/admin/payments/{id}/reject` | Tolak pembayaran (`note` wajib) |
-| `GET` | `/api/admin/buses` | Daftar armada |
-| `POST` | `/api/admin/buses` | Tambah armada |
-| `PUT` | `/api/admin/buses/{id}` | Ubah armada |
-| `DELETE` | `/api/admin/buses/{id}` | Hapus armada (ditolak bila punya pesanan) |
+| `GET` | `/api/admin/buses` | Daftar PO Bus |
+| `POST` | `/api/admin/buses` | Tambah PO Bus |
+| `PUT` | `/api/admin/buses/{id}` | Ubah PO Bus |
+| `DELETE` | `/api/admin/buses/{id}` | Hapus PO Bus (ditolak bila punya pesanan) |
+| `POST` | `/api/admin/buses/{id}/photos` | Unggah foto PO Bus |
+| `DELETE` | `/api/admin/buses/{id}/photos/{photo}` | Hapus foto PO Bus |
+| `POST` | `/api/admin/buses/{id}/photos/{photo}/primary` | Jadikan foto utama |
+| `POST` | `/api/admin/buses/{id}/video` | Unggah video MP4/WebM (maks. 50 MB) |
+| `DELETE` | `/api/admin/buses/{id}/video` | Hapus video PO Bus |
+| `POST` | `/api/admin/buses/{id}/logo` | Unggah logo PO Bus (maks. 8 MB) |
+| `DELETE` | `/api/admin/buses/{id}/logo` | Hapus logo PO Bus |
 | `GET` | `/api/admin/settings` | Baca pengaturan aplikasi |
 | `PUT` | `/api/admin/settings` | Simpan pengaturan aplikasi |
 
@@ -72,13 +81,13 @@ Semua endpoint berada di bawah `auth:sanctum` dan middleware `EnsureUserIsAdmin`
 | --- | --- |
 | ![Dasbor](screenshots/admin-dashboard.png) | ![Ringkasan operasional](screenshots/admin-dashboard-operational.png) |
 
-| Menu header | Armada |
+| Menu header | PO Bus |
 | --- | --- |
-| ![Menu header](screenshots/admin-menu.png) | ![Armada](screenshots/admin-buses.png) |
+| ![Menu header](screenshots/admin-menu.png) | ![PO Bus](screenshots/admin-buses.png) |
 
-| Form armada | Pesanan |
+| Form PO Bus | Pesanan |
 | --- | --- |
-| ![Form armada](screenshots/admin-bus-form.png) | ![Pesanan](screenshots/admin-bookings.png) |
+| ![Form PO Bus](screenshots/admin-bus-form.png) | ![Pesanan](screenshots/admin-bookings.png) |
 
 | Detail pesanan dikonfirmasi | Detail pesanan menunggu |
 | --- | --- |
@@ -94,21 +103,31 @@ Semua endpoint berada di bawah `auth:sanctum` dan middleware `EnsureUserIsAdmin`
 
 ## Verifikasi
 
-- `backend`: `php artisan test --compact` — **32 test lulus / 139 assertion** (termasuk
-  12 test admin: otorisasi, dasbor, pesanan, pembayaran, armada, dan pengaturan).
-- `flutter analyze` — **0 error / 0 warning** (5 info lama di luar perubahan panel admin).
-- `flutter test` — **3 test lulus**, termasuk test anti-overflow kartu statistik pada
+- `backend`: `php artisan test` — **45 test lulus / 243 assertion** (termasuk otorisasi, dasbor, pesanan, pembayaran, PO Bus, logo, video, dan pengaturan).
+- `api`: `pytest` — **15 test lulus** (REST, GraphQL, pembayaran, unggah logo/video, dan URL media yang mengikuti host permintaan).
+- `flutter analyze` — **0 error / 0 warning** (hanya info deprecation lama).
+- `flutter test` — **24 test lulus**, termasuk test anti-overflow kartu statistik pada
   lebar 430 px.
 - `flutter build web` — sukses.
 - E2E Chrome 430×932 — login admin, keempat tab, ringkasan operasional, menu header,
   detail pesanan (dikonfirmasi & menunggu), verifikasi pembayaran, aksi cepat tambah
-  armada, dan pengaturan berhasil tanpa error runtime maupun overflow terlihat.
+  PO Bus, dan pengaturan berhasil tanpa error runtime maupun overflow terlihat.
 
 ## Catatan pengembangan
 
-- Bukti pembayaran dan foto armada disajikan dari `/storage/*`. Router dev
+- Bukti pembayaran, foto, video, dan logo PO Bus disajikan dari `/storage/*`. Router dev
   `backend/server.php` menambahkan header CORS agar gambar dapat dimuat oleh CanvasKit
   di Flutter Web. Pada web server produksi, tambahkan header yang sama untuk `/storage/*`.
+- Panel Filament dan FastAPI memakai **satu database MySQL portable** di
+  `127.0.0.1:3307`, sehingga PO Bus yang diubah di panel langsung tampil di aplikasi.
+  Berkas media juga dipakai bersama lewat bind mount `backend/storage/app/public`.
+- Bila `PUBLIC_BASE_URL` masih `localhost`, FastAPI membentuk URL media dari host
+  permintaan. Hasilnya, foto/video tetap dapat dibuka dari HP fisik yang mengakses
+  `http://IP-LAPTOP:8000` tanpa mengubah konfigurasi.
+- Video unggahan disimpan di `bus-videos/` dan hanya ditampilkan sebagai hero bila
+  berkasnya benar-benar ada. Tautan Google Drive atau URL `.mp4`/`.webm` langsung
+  diunduh otomatis ke `bus-videos/` (Laravel dan FastAPI), sehingga hero berputar
+  otomatis tanpa tombol play; tautan halaman lain seperti YouTube dibuka di browser.
 - Gambar bukti pada data demo dibuat sebagai **simulasi** dan diberi watermark agar tidak
   disalahartikan sebagai bukti transfer sebenarnya.
 
@@ -119,7 +138,7 @@ Semua endpoint berada di bawah `auth:sanctum` dan middleware `EnsureUserIsAdmin`
 | `lib/features/admin/admin_dashboard_page.dart` | Shell admin, header kustom, menu, transisi tab, floating nav 4 tab |
 | `lib/features/admin/admin_overview_tab.dart` | Dasbor Figma-like, statistik 2×2, menu cepat, status operasional |
 | `lib/features/admin/widgets/admin_widgets.dart` | Komponen admin: `AdminReveal`, `AdminStatCard`, `AdminSegmentedBar`, pill, filter, dan state kosong/error |
-| `lib/features/admin/admin_buses_page.dart` | Tab armada, filter berhitung, dan form CRUD |
+| `lib/features/admin/admin_buses_page.dart` | Tab PO Bus, filter status/kategori, form CRUD, logo, foto, dan video |
 | `lib/features/admin/admin_bookings_page.dart` | Tab pesanan dan sheet detail/aksi |
 | `lib/features/admin/admin_payments_page.dart` | Tab pembayaran dan verifikasi bukti |
 | `lib/features/admin/admin_settings_page.dart` | Form pengaturan aplikasi dengan animasi seksi |

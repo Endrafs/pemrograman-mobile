@@ -29,6 +29,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
   bool _loadingDestinations = true;
   bool _checkingAvailability = false;
   bool? _available;
+  int? _availableUnits;
+  int _unitCount = 1;
   bool _submitting = false;
 
   @override
@@ -131,6 +133,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     setState(() {
       _checkingAvailability = true;
       _available = null;
+      _availableUnits = null;
     });
 
     try {
@@ -145,7 +148,11 @@ class _BookingFormPageState extends State<BookingFormPage> {
       if (!mounted) {
         return;
       }
-      setState(() => _available = result.available);
+      setState(() {
+        _available = result.available;
+        _availableUnits = result.availableUnits;
+        _unitCount = result.unitCount;
+      });
     } catch (_) {
       if (mounted) {
         setState(() => _available = null);
@@ -168,7 +175,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       return;
     }
     if (_available == false) {
-      _showMessage('Armada tidak tersedia pada tanggal tersebut.');
+      _showMessage('PO Bus tidak tersedia pada tanggal tersebut.');
       return;
     }
 
@@ -231,7 +238,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       appBar: AppBar(
         titleSpacing: 8,
         title: const Text(
-          'Pesan Armada',
+          'Pesan PO Bus',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
@@ -366,6 +373,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
               _AvailabilityBanner(
                 checking: _checkingAvailability,
                 available: _available,
+                availableUnits: _availableUnits,
+                unitCount: _unitCount,
               ),
             ],
             const SizedBox(height: 20),
@@ -536,10 +545,17 @@ class _BusSummary extends StatelessWidget {
 }
 
 class _AvailabilityBanner extends StatelessWidget {
-  const _AvailabilityBanner({required this.checking, required this.available});
+  const _AvailabilityBanner({
+    required this.checking,
+    required this.available,
+    this.availableUnits,
+    this.unitCount = 1,
+  });
 
   final bool checking;
   final bool? available;
+  final int? availableUnits;
+  final int unitCount;
 
   @override
   Widget build(BuildContext context) {
@@ -555,7 +571,7 @@ class _AvailabilityBanner extends StatelessWidget {
             ),
             SizedBox(width: 8),
             Text(
-              'Memeriksa ketersediaan armada...',
+              'Memeriksa ketersediaan PO Bus...',
               style: TextStyle(color: AppColors.muted, fontSize: 11.5),
             ),
           ],
@@ -584,8 +600,9 @@ class _AvailabilityBanner extends StatelessWidget {
           Expanded(
             child: Text(
               available!
-                  ? 'Armada tersedia pada tanggal tersebut.'
-                  : 'Armada sudah dipesan pada tanggal tersebut.',
+                  ? 'PO Bus tersedia pada tanggal tersebut'
+                        '${availableUnits != null ? ' ($availableUnits dari $unitCount unit)' : ''}.'
+                  : 'Semua unit PO Bus sudah dipesan pada tanggal tersebut.',
               style: TextStyle(color: color, fontSize: 11.5),
             ),
           ),

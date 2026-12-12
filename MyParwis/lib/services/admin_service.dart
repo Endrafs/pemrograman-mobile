@@ -123,6 +123,44 @@ class AdminService {
     return Bus.fromJson(_dataMap(json));
   }
 
+  Future<Bus> uploadBusVideo(
+    int busId, {
+    required String fileName,
+    required List<int> bytes,
+  }) async {
+    final json = await _client.postMultipart(
+      '/admin/buses/$busId/video',
+      fileField: 'video',
+      fileName: fileName,
+      fileBytes: bytes,
+    );
+    return Bus.fromJson(_dataMap(json));
+  }
+
+  Future<Bus> deleteBusVideo(int busId) async {
+    final json = await _client.delete('/admin/buses/$busId/video');
+    return Bus.fromJson(_dataMap(json));
+  }
+
+  Future<Bus> uploadBusLogo(
+    int busId, {
+    required String fileName,
+    required List<int> bytes,
+  }) async {
+    final json = await _client.postMultipart(
+      '/admin/buses/$busId/logo',
+      fileField: 'logo',
+      fileName: fileName,
+      fileBytes: bytes,
+    );
+    return Bus.fromJson(_dataMap(json));
+  }
+
+  Future<Bus> deleteBusLogo(int busId) async {
+    final json = await _client.delete('/admin/buses/$busId/logo');
+    return Bus.fromJson(_dataMap(json));
+  }
+
   Future<AdminSettings> fetchSettings() async {
     final json = await _client.get('/admin/settings');
     return AdminSettings.fromJson(_dataMap(json));

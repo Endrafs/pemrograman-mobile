@@ -34,9 +34,21 @@ class Bus {
     required this.priceLabel,
     required this.status,
     this.statusLabel,
+    this.unitCount = 1,
     this.plateNumber,
     this.sortOrder = 0,
     this.description,
+    this.address,
+    this.whatsapp,
+    this.instagram,
+    this.email,
+    this.facebook,
+    this.officialLink,
+    this.videoUrl,
+    this.videoPathUrl,
+    this.logoUrl,
+    this.terms,
+    this.paymentTerms,
     this.primaryPhotoUrl,
     this.photos = const [],
   });
@@ -46,7 +58,10 @@ class Bus {
   final String slug;
   final String category;
   final String categoryLabel;
+
+  /// Jumlah seat. Di API tetap memakai kunci `capacity`/`seat_count`.
   final int capacity;
+  final int unitCount;
   final List<String> facilities;
   final double pricePerDay;
   final String priceLabel;
@@ -55,8 +70,33 @@ class Bus {
   final String? plateNumber;
   final int sortOrder;
   final String? description;
+  final String? address;
+  final String? whatsapp;
+  final String? instagram;
+  final String? email;
+  final String? facebook;
+  final String? officialLink;
+  final String? videoUrl;
+  final String? videoPathUrl;
+  final String? logoUrl;
+  final String? terms;
+  final String? paymentTerms;
   final String? primaryPhotoUrl;
   final List<BusPhoto> photos;
+
+  int get seatCount => capacity;
+
+  bool get isBigBus => category == 'big_bus';
+
+  bool get hasVideo =>
+      (videoPathUrl?.isNotEmpty ?? false) || (videoUrl?.isNotEmpty ?? false);
+
+  bool get hasContacts =>
+      (whatsapp?.isNotEmpty ?? false) ||
+      (instagram?.isNotEmpty ?? false) ||
+      (email?.isNotEmpty ?? false) ||
+      (facebook?.isNotEmpty ?? false) ||
+      (officialLink?.isNotEmpty ?? false);
 
   factory Bus.fromJson(Map<String, dynamic> json) {
     final rawFacilities = json['facilities'];
@@ -68,7 +108,11 @@ class Bus {
       slug: json['slug']?.toString() ?? '',
       category: json['category']?.toString() ?? '',
       categoryLabel: json['category_label']?.toString() ?? '',
-      capacity: (json['capacity'] as num?)?.toInt() ?? 0,
+      capacity:
+          (json['seat_count'] as num?)?.toInt() ??
+          (json['capacity'] as num?)?.toInt() ??
+          0,
+      unitCount: (json['unit_count'] as num?)?.toInt() ?? 1,
       facilities: rawFacilities is List
           ? rawFacilities.map((item) => item.toString()).toList()
           : const [],
@@ -79,6 +123,17 @@ class Bus {
       plateNumber: json['plate_number']?.toString(),
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
       description: json['description']?.toString(),
+      address: json['address']?.toString(),
+      whatsapp: json['whatsapp']?.toString(),
+      instagram: json['instagram']?.toString(),
+      email: json['email']?.toString(),
+      facebook: json['facebook']?.toString(),
+      officialLink: json['official_link']?.toString(),
+      videoUrl: json['video_url']?.toString(),
+      videoPathUrl: json['video_path_url']?.toString(),
+      logoUrl: json['logo_url']?.toString(),
+      terms: json['terms']?.toString(),
+      paymentTerms: json['payment_terms']?.toString(),
       primaryPhotoUrl: json['primary_photo_url']?.toString(),
       photos: rawPhotos is List
           ? rawPhotos

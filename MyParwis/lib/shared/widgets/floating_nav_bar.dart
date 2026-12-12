@@ -128,10 +128,8 @@ class _FloatingNavBarState extends State<FloatingNavBar>
                           animation: _lensController,
                           builder: (context, _) {
                             final left = _fromIndex * itemWidth + _inset;
-                            final right =
-                                (_fromIndex + 1) * itemWidth - _inset;
-                            final targetLeft =
-                                _toIndex * itemWidth + _inset;
+                            final right = (_fromIndex + 1) * itemWidth - _inset;
+                            final targetLeft = _toIndex * itemWidth + _inset;
                             final targetRight =
                                 (_toIndex + 1) * itemWidth - _inset;
 
@@ -152,8 +150,10 @@ class _FloatingNavBarState extends State<FloatingNavBar>
                               lensRight = _lerp(right, targetRight, trail);
                             }
 
-                            final lensWidth =
-                                (lensRight - lensLeft).clamp(0.0, itemWidth * 2);
+                            final lensWidth = (lensRight - lensLeft).clamp(
+                              0.0,
+                              itemWidth * 2,
+                            );
 
                             return Positioned(
                               left: lensLeft,
@@ -252,9 +252,7 @@ class _GlassLens extends StatelessWidget {
                   gradient: LinearGradient(
                     colors: [
                       Colors.white.withOpacity(0),
-                      Colors.white.withOpacity(
-                        AppColors.isDark ? 0.55 : 0.9,
-                      ),
+                      Colors.white.withOpacity(AppColors.isDark ? 0.55 : 0.9),
                       Colors.white.withOpacity(0),
                     ],
                   ),

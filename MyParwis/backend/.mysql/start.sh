@@ -13,7 +13,7 @@ if [ ! -f "$ROOT/.mysql/my.cnf" ]; then
 basedir=$MYSQL_HOME
 datadir=$ROOT/.mysql/data
 port=3307
-bind-address=127.0.0.1
+bind-address=0.0.0.0
 socket=$ROOT/.mysql/run/mysql.sock
 pid-file=$ROOT/.mysql/run/mysqld.pid
 log-error=$ROOT/.mysql/run/mysqld.err

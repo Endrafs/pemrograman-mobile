@@ -674,7 +674,7 @@ class _AdminPaymentSheetState extends State<AdminPaymentSheet> {
                         ),
                       ),
                       AdminInfoRow(
-                        label: 'Armada',
+                        label: 'PO Bus',
                         value: _payment.booking?.busName ?? '-',
                       ),
                       AdminInfoRow(

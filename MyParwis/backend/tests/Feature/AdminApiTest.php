@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -246,37 +247,165 @@ class AdminApiTest extends TestCase
         $created = $this->postJson('/api/admin/buses', [
             'name' => 'Amethyst',
             'plate_number' => 'B 7777 MPW',
-            'category' => Bus::CATEGORY_PREMIUM,
-            'capacity' => 40,
+            'category' => Bus::CATEGORY_BIG_BUS,
+            'capacity' => 50,
+            'unit_count' => 3,
             'facilities' => ['AC', 'TV'],
-            'description' => 'Unit premium.',
+            'description' => 'Unit big bus.',
+            'address' => 'Jl. Uji No. 1',
+            'whatsapp' => '081200000001',
+            'instagram' => '@amethyst',
+            'email' => 'amethyst@gmail.com',
+            'facebook' => 'Amethyst Trans',
+            'official_link' => 'https://amethyst.example.com',
+            'video_url' => 'https://youtube.com/watch?v=abc',
+            'terms' => 'Harga belum termasuk tol.',
+            'payment_terms' => 'DP 50% saat booking.',
             'price_per_day' => 1750000,
             'status' => Bus::STATUS_ACTIVE,
             'sort_order' => 2,
         ])->assertCreated()
             ->assertJsonPath('data.name', 'Amethyst')
-            ->assertJsonPath('data.status_label', 'Aktif');
+            ->assertJsonPath('data.status_label', 'Aktif')
+            ->assertJsonPath('data.seat_count', 50)
+            ->assertJsonPath('data.unit_count', 3)
+            ->assertJsonPath('data.email', 'amethyst@gmail.com')
+            ->assertJsonPath('data.payment_terms', 'DP 50% saat booking.');
 
         $busId = $created->json('data.id');
 
         $this->putJson("/api/admin/buses/{$busId}", [
             'name' => 'Amethyst Reborn',
             'plate_number' => 'B 7777 MPW',
-            'category' => Bus::CATEGORY_PREMIUM,
-            'capacity' => 42,
+            'category' => Bus::CATEGORY_BIG_BUS,
+            'capacity' => 59,
+            'unit_count' => 3,
             'facilities' => ['AC', 'TV', 'Karaoke'],
-            'description' => 'Unit premium diperbarui.',
+            'description' => 'Unit big bus diperbarui.',
             'price_per_day' => 1800000,
             'status' => Bus::STATUS_MAINTENANCE,
             'sort_order' => 3,
         ])->assertOk()
             ->assertJsonPath('data.name', 'Amethyst Reborn')
-            ->assertJsonPath('data.capacity', 42)
+            ->assertJsonPath('data.capacity', 59)
+            ->assertJsonPath('data.seat_count', 59)
+            ->assertJsonPath('data.unit_count', 3)
             ->assertJsonPath('data.status', Bus::STATUS_MAINTENANCE);
 
         $this->deleteJson("/api/admin/buses/{$busId}")->assertOk();
 
         $this->assertDatabaseMissing('buses', ['id' => $busId]);
+    }
+
+    public function test_admin_rejects_seat_count_outside_category(): void
+    {
+        Sanctum::actingAs($this->makeAdmin());
+
+        $this->postJson('/api/admin/buses', [
+            'name' => 'Seat Salah',
+            'category' => Bus::CATEGORY_MEDIUM_BUS,
+            'capacity' => 50,
+            'price_per_day' => 1000000,
+            'status' => Bus::STATUS_ACTIVE,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('capacity');
+    }
+
+    public function test_admin_can_upload_and_delete_bus_video(): void
+    {
+        Storage::fake('public');
+        $bus = $this->makeBus();
+        Sanctum::actingAs($this->makeAdmin());
+
+        $uploaded = $this->post("/api/admin/buses/{$bus->id}/video", [
+            'video' => UploadedFile::fake()->create('bus.mp4', 100, 'video/mp4'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $path = $bus->refresh()->video_path;
+        $this->assertNotNull($path);
+        Storage::disk('public')->assertExists($path);
+        $uploaded->assertJsonPath('data.video_path', $path);
+        $this->assertNotNull($uploaded->json('data.video_path_url'));
+
+        $this->deleteJson("/api/admin/buses/{$bus->id}/video")
+            ->assertOk()
+            ->assertJsonPath('data.video_path', null);
+
+        $this->assertNull($bus->refresh()->video_path);
+        Storage::disk('public')->assertMissing($path);
+    }
+
+    public function test_bus_video_url_is_null_when_file_is_missing(): void
+    {
+        Storage::fake('public');
+        $bus = $this->makeBus(['video_path' => 'bus-videos/missing.mp4']);
+
+        $this->assertNull($bus->videoPathUrl());
+    }
+
+    public function test_google_drive_video_url_is_imported_to_local_storage(): void
+    {
+        Storage::fake('public');
+        Http::fake([
+            'drive.usercontent.google.com/*' => Http::response(
+                "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00",
+                200,
+                ['Content-Type' => 'video/mp4'],
+            ),
+        ]);
+
+        $bus = $this->makeBus([
+            'video_url' => 'https://drive.google.com/file/d/1abcXYZ_-/view?usp=sharing',
+        ]);
+
+        $this->assertNotNull($bus->video_path);
+        Storage::disk('public')->assertExists($bus->video_path);
+        $this->assertStringEndsWith('.mp4', $bus->video_path);
+        $this->assertNotNull($bus->videoPathUrl());
+        Http::assertSent(fn ($request) => str_contains(
+            $request->url(),
+            'drive.usercontent.google.com/download?id=1abcXYZ_-',
+        ));
+    }
+
+    public function test_non_video_external_url_is_not_imported(): void
+    {
+        Storage::fake('public');
+        Http::fake();
+
+        $bus = $this->makeBus([
+            'video_url' => 'https://youtube.com/watch?v=abc',
+        ]);
+
+        $this->assertNull($bus->video_path);
+        Http::assertNothingSent();
+    }
+
+    public function test_admin_can_upload_and_delete_bus_logo(): void
+    {
+        Storage::fake('public');
+        $bus = $this->makeBus();
+        Sanctum::actingAs($this->makeAdmin());
+
+        $uploaded = $this->post("/api/admin/buses/{$bus->id}/logo", [
+            'logo' => $this->fakeBusPhoto('logo.png'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $path = $bus->refresh()->logo_path;
+        $this->assertNotNull($path);
+        Storage::disk('public')->assertExists($path);
+        $uploaded->assertJsonPath('data.logo_path', $path);
+        $this->assertNotNull($uploaded->json('data.logo_url'));
+
+        $this->deleteJson("/api/admin/buses/{$bus->id}/logo")
+            ->assertOk()
+            ->assertJsonPath('data.logo_path', null)
+            ->assertJsonPath('data.logo_url', null);
+
+        $this->assertNull($bus->refresh()->logo_path);
+        Storage::disk('public')->assertMissing($path);
     }
 
     public function test_admin_can_upload_and_delete_bus_photos(): void

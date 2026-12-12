@@ -199,7 +199,7 @@ class _AdminBookingsTabState extends State<AdminBookingsTab> {
           const SizedBox(height: 14),
           AdminSearchField(
             controller: _searchController,
-            hint: 'Cari kode, pelanggan, atau armada',
+            hint: 'Cari kode, pelanggan, atau PO Bus',
             onChanged: (value) => setState(() => _query = value),
             onClear: () {
               _searchController.clear();
@@ -309,7 +309,7 @@ class _AdminBookingCard extends StatelessWidget {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  booking.bus?.name ?? 'Armada',
+                  booking.bus?.name ?? 'PO Bus',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: AppColors.muted, fontSize: 11),
@@ -542,7 +542,7 @@ class _AdminBookingSheetState extends State<AdminBookingSheet> {
                   children: [
                     AdminInfoRow(
                       icon: Icons.directions_bus_filled_rounded,
-                      label: 'Armada',
+                      label: 'PO Bus',
                       value: _booking.bus?.name ?? '-',
                     ),
                     AdminInfoRow(
@@ -891,7 +891,7 @@ class _CancelBookingDialogState extends State<_CancelBookingDialog> {
             controller: _noteController,
             maxLines: 3,
             decoration: const InputDecoration(
-              hintText: 'Contoh: jadwal armada bentrok',
+              hintText: 'Contoh: jadwal PO Bus bentrok',
             ),
           ),
         ],

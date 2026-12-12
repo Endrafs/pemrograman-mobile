@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
@@ -83,6 +84,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     _notifyChanged();
   }
 
+  Future<void> _openWebPanel() async {
+    final uri = Uri.parse('http://MyParwis/admin');
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      showAdminMessage(
+        context,
+        'Panel web tidak dapat dibuka. Akses http://MyParwis/admin dari browser.',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _logout() async {
     final ok = await confirmAdminAction(
       context,
@@ -114,6 +127,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                 accent: accent,
                 onRefresh: _notifyChanged,
                 onSettings: _openSettings,
+                onOpenWebPanel: _openWebPanel,
                 onLogout: _logout,
               ),
               Expanded(
@@ -148,7 +162,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           FloatingNavItem(
             icon: Icons.directions_bus_outlined,
             activeIcon: Icons.directions_bus_filled_rounded,
-            label: 'Armada',
+            label: 'PO Bus',
           ),
           FloatingNavItem(
             icon: Icons.receipt_long_outlined,
@@ -171,12 +185,14 @@ class _AdminHeader extends StatelessWidget {
     required this.accent,
     required this.onRefresh,
     required this.onSettings,
+    required this.onOpenWebPanel,
     required this.onLogout,
   });
 
   final Color accent;
   final VoidCallback onRefresh;
   final VoidCallback onSettings;
+  final VoidCallback onOpenWebPanel;
   final VoidCallback onLogout;
 
   @override
@@ -259,6 +275,9 @@ class _AdminHeader extends StatelessWidget {
                 case 'settings':
                   onSettings();
                   break;
+                case 'web':
+                  onOpenWebPanel();
+                  break;
                 case 'logout':
                   onLogout();
                   break;
@@ -281,6 +300,15 @@ class _AdminHeader extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.settings_outlined, size: 19),
                   title: Text('Pengaturan aplikasi'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'web',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.open_in_browser_rounded, size: 19),
+                  title: Text('Panel web (MyParwis/admin)'),
                 ),
               ),
               PopupMenuItem(
