@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
+import '../../core/theme/layout_metrics.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/booking.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -186,7 +187,12 @@ class _BookingsPageState extends State<BookingsPage> {
     return RefreshIndicator(
       onRefresh: () => _load(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 128),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          floatingNavScrollPadding(context),
+        ),
         children: [
           SizedBox(
             height: 34,

@@ -1,10 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
+import '../../core/theme/layout_metrics.dart';
+import '../../models/app_user.dart';
 import '../../shared/widgets/appearance_sheet.dart';
 import '../../shared/widgets/brand_mark.dart';
+import '../../shared/widgets/user_avatar.dart';
 import '../../state/app_state.dart';
 import '../status/status_server_page.dart';
 
@@ -34,7 +40,12 @@ class ProfilePage extends StatelessWidget {
       body: AuroraBackground(
         accent: accent,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 128),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            floatingNavScrollPadding(context),
+          ),
           children: [
             Container(
               padding: const EdgeInsets.all(20),
@@ -52,25 +63,7 @@ class ProfilePage extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.12),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white.withOpacity(0.2)),
-                    ),
-                    child: Center(
-                      child: Text(
-                        user.initial,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
+                  _EditableAvatar(user: user),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -310,7 +303,7 @@ class ProfilePage extends StatelessWidget {
       context: context,
       applicationName: settings.companyName,
       applicationVersion: '1.0.0',
-      applicationIcon: const BrandMark(size: 44),
+      applicationIcon: BrandMark(size: 44, logoUrl: settings.logoUrl),
       children: [
         const SizedBox(height: 12),
         Text(
@@ -387,8 +380,8 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     return LiquidGlass(
       borderRadius: 20,
-      blur: 14,
-      opacity: 0.06,
+      blur: 9,
+      opacity: 0.07,
       shadow: false,
       padding: EdgeInsets.zero,
       child: Column(children: children),
@@ -505,6 +498,344 @@ class _MenuRow extends StatelessWidget {
                 color: AppColors.muted,
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pilihan pada lembar aksi foto profil.
+enum _AvatarAction { camera, gallery, remove }
+
+/// Avatar profil yang bisa diketuk untuk mengambil foto dari kamera/galeri,
+/// menggantinya, atau menghapusnya. Foto Google juga tampil di sini; begitu
+/// pengguna mengunggah foto sendiri, server menyimpan file baru dan URL foto
+/// lama (termasuk URL Google) tidak dihapus dari sisi eksternal.
+class _EditableAvatar extends StatefulWidget {
+  const _EditableAvatar({required this.user});
+
+  final AppUser user;
+
+  @override
+  State<_EditableAvatar> createState() => _EditableAvatarState();
+}
+
+class _EditableAvatarState extends State<_EditableAvatar> {
+  static const double _size = 64;
+
+  final ImagePicker _picker = ImagePicker();
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.user;
+    final accent = Theme.of(context).colorScheme.primary;
+
+    return Semantics(
+      button: true,
+      label: 'Ubah foto profil',
+      child: Tooltip(
+        message: 'Ubah foto profil',
+        child: GestureDetector(
+          onTap: _busy ? null : _showActions,
+          child: SizedBox(
+            width: _size,
+            height: _size,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                UserAvatar(
+                  name: user.name,
+                  url: user.photoUrl,
+                  size: _size,
+                  background: Colors.white.withOpacity(0.12),
+                  foreground: Colors.white,
+                  borderColor: Colors.white.withOpacity(0.2),
+                  borderWidth: 1,
+                ),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.card, width: 2),
+                    ),
+                    child: const Icon(
+                      Icons.photo_camera_rounded,
+                      size: 12,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                if (_busy)
+                  Positioned.fill(
+                    child: ClipOval(
+                      child: ColoredBox(
+                        color: Colors.black.withOpacity(0.45),
+                        child: const Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showActions() async {
+    final hasPhoto = widget.user.photoUrl != null;
+
+    final action = await showModalBottomSheet<_AvatarAction>(
+      context: context,
+      backgroundColor: AppColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Foto profil',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // Kamera tidak tersedia di web; pengguna web cukup memakai
+              // galeri/berkas.
+              if (!kIsWeb)
+                _AvatarSheetTile(
+                  icon: Icons.photo_camera_outlined,
+                  title: 'Ambil dari kamera',
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_AvatarAction.camera),
+                ),
+              _AvatarSheetTile(
+                icon: Icons.photo_library_outlined,
+                title: 'Pilih dari galeri',
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AvatarAction.gallery),
+              ),
+              if (hasPhoto)
+                _AvatarSheetTile(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Hapus foto',
+                  danger: true,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_AvatarAction.remove),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (action == null || !mounted) {
+      return;
+    }
+
+    if (action == _AvatarAction.camera) {
+      await _pickAndUpload(ImageSource.camera);
+    } else if (action == _AvatarAction.gallery) {
+      await _pickAndUpload(ImageSource.gallery);
+    } else if (action == _AvatarAction.remove) {
+      await _removePhoto();
+    }
+  }
+
+  Future<void> _pickAndUpload(ImageSource source) async {
+    final state = context.read<AppState>();
+    final fromCamera = source == ImageSource.camera;
+
+    XFile? file;
+    try {
+      file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 86,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _notify(
+        fromCamera
+            ? 'Tidak dapat membuka kamera. Periksa izin kamera.'
+            : 'Tidak dapat membuka galeri. Periksa izin penyimpanan.',
+        isError: true,
+      );
+      return;
+    }
+
+    if (file == null || !mounted) {
+      // Pengguna menutup pemilih tanpa memilih apa pun.
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      await state.updateAvatar(bytes: bytes, fileName: file.name);
+      if (!mounted) return;
+      _notify('Foto profil diperbarui.');
+    } catch (error) {
+      if (!mounted) return;
+      _notify(_errorMessage(error), isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _removePhoto() async {
+    final state = context.read<AppState>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          'Hapus foto profil?',
+          style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Inisial nama akan ditampilkan kembali sebagai foto profil.',
+          style: TextStyle(color: AppColors.muted, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      await state.deleteAvatar();
+      if (!mounted) return;
+      _notify('Foto profil dihapus.');
+    } catch (error) {
+      if (!mounted) return;
+      _notify(_errorMessage(error), isError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  String _errorMessage(Object error) {
+    if (error is ApiException) {
+      return error.firstValidationMessage() ?? error.message;
+    }
+    return 'Gagal memperbarui foto profil. Coba lagi.';
+  }
+
+  void _notify(String message, {bool isError = false}) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      return;
+    }
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? AppColors.danger : null,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+}
+
+/// Baris aksi pada lembar foto profil.
+class _AvatarSheetTile extends StatelessWidget {
+  const _AvatarSheetTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = danger ? AppColors.danger : AppColors.text;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
       ),

@@ -4,8 +4,8 @@ Dijalankan sebagai layanan sekali pakai (`db-init`) sebelum API menyala:
 
     python -m app.init_db
 
-`Base.metadata.create_all` bersifat idempoten: tabel yang sudah ada tidak
-diubah. Data contoh tetap bisa ditambahkan lewat seeder Laravel atau API.
+Sejak pertemuan 9 skema dikelola dengan migrasi Alembic (`app.migrate`),
+sehingga database lama maupun baru berakhir pada revisi yang sama.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ import time
 
 from sqlalchemy import inspect, text
 
-from . import models  # noqa: F401  (mendaftarkan seluruh tabel ke Base.metadata)
-from .database import Base, engine
+from .database import engine
+from .migrate import ensure_schema
 
 
 BUS_COLUMNS: dict[str, str] = {
@@ -63,7 +63,7 @@ def main() -> None:
 
     for attempt in range(1, 31):
         try:
-            Base.metadata.create_all(bind=engine)
+            ensure_schema()
             with engine.begin() as connection:
                 added = _upgrade_bus_columns(connection)
                 version = connection.execute(text("SELECT VERSION()")).scalar()

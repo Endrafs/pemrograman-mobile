@@ -58,6 +58,31 @@ class AuthApiTest extends TestCase
             ->assertJsonPath('data.email', 'rian@example.com');
     }
 
+    public function test_login_alias_accepts_oauth2_form_and_profile_alias(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'rian@example.com',
+            'password' => 'password123',
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $login = $this->post('/api/auth/login', [
+            'username' => 'rian@example.com',
+            'password' => 'password123',
+        ]);
+
+        $login->assertOk()
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonStructure(['data' => ['token']]);
+
+        $token = $login->json('data.token');
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/users/me')
+            ->assertOk()
+            ->assertJsonPath('data.email', 'rian@example.com');
+    }
+
     public function test_invalid_credentials_are_rejected(): void
     {
         User::factory()->create([

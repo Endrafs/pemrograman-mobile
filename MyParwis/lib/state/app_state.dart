@@ -14,6 +14,7 @@ import '../services/admin_service.dart';
 import '../services/auth_service.dart';
 import '../services/booking_service.dart';
 import '../services/bus_service.dart';
+import '../services/google_auth_service.dart';
 import '../services/settings_service.dart';
 
 class AppState extends ChangeNotifier {
@@ -98,11 +99,21 @@ class AppState extends ChangeNotifier {
     themeMode = mode;
     notifyListeners();
     try {
-      await _tokenStorage.saveThemeMode(mode.name);
+      await _tokenStorage.saveThemeMode(_themeModeValue(mode));
     } catch (_) {
       // Preferensi tetap berlaku untuk sesi ini meski penyimpanan gagal.
     }
   }
+
+  /// Nilai penyimpanan yang stabil.
+  ///
+  /// Jangan memakai `ThemeMode.name`: build release bisa di-obfuscate, dan
+  /// nama enum yang berubah membuat preferensi tema hilang setelah update.
+  String _themeModeValue(ThemeMode mode) => switch (mode) {
+    ThemeMode.light => 'light',
+    ThemeMode.system => 'system',
+    ThemeMode.dark => 'dark',
+  };
 
   Future<void> setAccentOverride(String? hex) async {
     final normalized = hex == null || hex.trim().isEmpty
@@ -302,7 +313,8 @@ class AppState extends ChangeNotifier {
       token = saved;
       user = await authService.me(timeout: timeout);
     } catch (error) {
-      if (error is ApiException && error.statusCode == 401) {
+      if (error is ApiException &&
+          (error.statusCode == 401 || error.statusCode == 403)) {
         await _clearSession();
       } else {
         // Keep the stored token so the session can recover on a later launch.
@@ -328,6 +340,41 @@ class AppState extends ChangeNotifier {
     try {
       final session = await authService.login(email: email, password: password);
       await _applySession(session);
+    } finally {
+      isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Login lewat akun Google.
+  ///
+  /// Mengembalikan `false` bila pengguna menutup pemilih akun, sehingga UI
+  /// tidak menampilkan pesan error. Error konfigurasi/jaringan tetap dilempar
+  /// sebagai [GoogleAuthException] atau [ApiException].
+  Future<bool> loginWithGoogle() async {
+    isBusy = true;
+    notifyListeners();
+
+    try {
+      final identity = await GoogleAuthService.instance.signIn();
+      if (identity == null) {
+        return false;
+      }
+
+      final session = await authService.googleLogin(idToken: identity.idToken);
+      await _applySession(session);
+
+      // Backend lama mungkin belum menyimpan foto Google. Pakai URL dari
+      // akun Google sebagai fallback agar avatar tetap muncul.
+      final current = user;
+      final fallbackPhoto = identity.photoUrl;
+      if (current != null &&
+          current.photoUrl == null &&
+          fallbackPhoto != null &&
+          fallbackPhoto.isNotEmpty) {
+        user = current.copyWith(avatarUrl: fallbackPhoto);
+      }
+      return true;
     } finally {
       isBusy = false;
       notifyListeners();
@@ -369,6 +416,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Unggah foto profil dan perbarui data pengguna di seluruh aplikasi.
+  Future<void> updateAvatar({
+    required List<int> bytes,
+    required String fileName,
+  }) async {
+    final updated = await authService.updateAvatar(
+      bytes: bytes,
+      fileName: fileName,
+    );
+    user = updated;
+    notifyListeners();
+  }
+
+  /// Hapus foto profil di server dan kembali ke inisial nama.
+  Future<void> deleteAvatar() async {
+    final updated = await authService.deleteAvatar();
+    user = updated;
+    notifyListeners();
+  }
+
   Future<void> refreshSettings() async {
     await _loadSettings();
     notifyListeners();
@@ -386,10 +453,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _applySession(AuthSession session) async {
-    token = session.token;
-    user = session.user;
-    _client.token = session.token;
-    await _tokenStorage.saveToken(session.token);
+    final newToken = session.token;
+    token = newToken;
+    _client.token = newToken;
+    await _tokenStorage.saveToken(newToken);
+
+    // Login OAuth2 form hanya mengirim token; profil diambil terpisah
+    // (pertemuan 10: GET /users/me).
+    user = session.user ?? await authService.me();
   }
 
   Future<void> _clearSession() async {

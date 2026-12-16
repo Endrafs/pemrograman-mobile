@@ -11,6 +11,17 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Terima `username` dari form OAuth2 (`/api/auth/login`) sebagai email,
+     * supaya endpoint PATCH pertemuan 10 tetap kompatibel dengan Laravel.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('email') && $this->filled('username')) {
+            $this->merge(['email' => $this->input('username')]);
+        }
+    }
+
     public function rules(): array
     {
         return [

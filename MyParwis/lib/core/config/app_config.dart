@@ -5,6 +5,36 @@ class AppConfig {
 
   static const String _override = String.fromEnvironment('API_BASE_URL');
 
+  /// OAuth Client ID untuk login Google.
+  ///
+  /// Android membutuhkan **Web/server client ID** (`serverClientId`) agar
+  /// plugin mengembalikan ID token. iOS/Web memakai client ID aplikasinya.
+  /// Isi lewat:
+  /// `--dart-define=GOOGLE_SERVER_CLIENT_ID=...`
+  /// `--dart-define=GOOGLE_CLIENT_ID=...`
+  static const String _googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+  static const String _googleClientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+  );
+
+  static String? get googleServerClientId => _nonEmpty(_googleServerClientId);
+
+  static String? get googleClientId => _nonEmpty(_googleClientId);
+
+  /// Apakah build ini membawa konfigurasi Google yang cukup untuk dicoba.
+  ///
+  /// Bila belum diisi, tombol tetap tampil tetapi memberikan pesan yang jelas
+  /// alih-alih membuka dialog Google yang pasti gagal.
+  static bool get isGoogleSignInConfigured =>
+      googleServerClientId != null || googleClientId != null;
+
+  static String? _nonEmpty(String value) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   static String? _runtimeBaseUrl;
 
   /// Base URL used by [ApiClient]. A value saved from the login screen (or the

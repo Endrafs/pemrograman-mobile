@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/layout_metrics.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/admin.dart';
 import '../../state/app_state.dart';
@@ -154,7 +155,12 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
     return RefreshIndicator(
       onRefresh: () => _load(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 128),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14,
+          20,
+          floatingNavScrollPadding(context),
+        ),
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

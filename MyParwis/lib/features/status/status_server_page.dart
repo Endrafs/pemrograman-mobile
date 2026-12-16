@@ -6,6 +6,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
 import '../../services/health_service.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 
 /// Halaman status server: menampilkan kondisi API dan database secara
@@ -161,6 +162,7 @@ class _StatusServerPageState extends State<StatusServerPage> {
       backgroundColor: AppColors.black,
       appBar: AppBar(
         titleSpacing: 20,
+        leading: const Center(child: GlassBackButton()),
         title: const Text(
           'Status Server',
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),

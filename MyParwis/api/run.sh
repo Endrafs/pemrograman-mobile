@@ -17,6 +17,12 @@ if [ ! -f "../backend/.env" ]; then
   echo "Peringatan: backend/.env tidak ditemukan. Nilai bawaan akan dipakai." >&2
 fi
 
+# Terapkan migrasi Alembic (pertemuan 9). Bila database belum siap, API tetap
+# dinyalakan dan migrasi bisa dijalankan ulang dengan `python -m app.migrate`.
+if ! python3 -m app.migrate; then
+  echo "Peringatan: migrasi database belum bisa dijalankan (database siap?)." >&2
+fi
+
 # Cegah bentrok dengan container Docker yang memakai port yang sama. Tanpa
 # pemeriksaan ini uvicorn gagal dengan pesan "address already in use" yang
 # membingungkan, sementara Docker juga tidak bisa memetakan port 8000.

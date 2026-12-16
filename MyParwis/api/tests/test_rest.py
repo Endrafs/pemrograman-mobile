@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from conftest import (
+    PNG_BYTES,
     admin_token,
     auth_headers,
     create_booking,
@@ -65,10 +66,18 @@ def test_auth_register_login_logout(client):
     data = register(client)
     token = data["token"]
     assert data["user"]["role"] == "customer"
+    # Pertemuan 10: login mengembalikan JWT header.payload.signature.
+    assert token.count(".") == 2
+    assert data["access_token"] == token
 
     me = client.get("/api/me", headers=auth_headers(token))
     assert me.status_code == 200
     assert me.json()["data"]["email"] == "user@example.com"
+    assert me.json()["data"]["is_active"] is True
+
+    profile = client.get("/api/users/me", headers=auth_headers(token))
+    assert profile.status_code == 200
+    assert profile.json()["data"]["name"] == "Pengguna Uji"
 
     duplicate = client.post(
         "/api/register",
@@ -98,11 +107,124 @@ def test_auth_register_login_logout(client):
     assert wrong.status_code == 422
     assert wrong.json()["message"] == "Email atau password salah."
 
+    # Login form OAuth2 dipakai tombol Authorize di Swagger UI.
+    form = client.post(
+        "/api/auth/login",
+        data={"username": "user@example.com", "password": "password123"},
+    )
+    assert form.status_code == 200
+    assert form.json()["token_type"] == "bearer"
+    form_token = form.json()["access_token"]
+    assert form_token.count(".") == 2
+    assert (
+        client.get("/api/users/me", headers=auth_headers(form_token)).status_code
+        == 200
+    )
+
+    # Payload token yang diubah membuat tanda tangan tidak cocok -> 401.
+    parts = token.split(".")
+    parts[1] = ("A" if parts[1][0] != "A" else "B") + parts[1][1:]
+    tampered = ".".join(parts)
+    assert (
+        client.get("/api/users/me", headers=auth_headers(tampered)).status_code
+        == 401
+    )
+
+    # JWT bersifat stateless: logout tidak bisa mencabutnya dari server.
+    # Klien menghapus token dari penyimpanan aman di perangkat.
     logout = client.post("/api/logout", headers=auth_headers(new_token))
     assert logout.status_code == 200
+    assert client.get("/api/me", headers=auth_headers(new_token)).status_code == 200
 
-    after_logout = client.get("/api/me", headers=auth_headers(new_token))
-    assert after_logout.status_code == 401
+
+def test_inactive_user_is_rejected(client):
+    from sqlalchemy import select
+
+    from app.database import SessionLocal
+    from app.models import User
+
+    data = register(client, "nonaktif@example.com")
+    token = data["token"]
+
+    db = SessionLocal()
+    user = db.scalar(select(User).where(User.email == "nonaktif@example.com"))
+    assert user is not None
+    user.is_active = False
+    db.commit()
+    db.close()
+
+    response = client.get("/api/users/me", headers=auth_headers(token))
+    assert response.status_code == 403
+    assert response.json()["message"] == "Akun dinonaktifkan oleh admin."
+
+
+def test_google_login_creates_and_links_accounts(client, monkeypatch):
+    from app.routers import auth as auth_router
+
+    profiles = {
+        "google-token-1": {
+            "sub": "google-user-1",
+            "email": "google@example.com",
+            "email_verified": True,
+            "name": "Google User",
+            "picture": "https://example.com/avatar.png",
+        },
+        "google-token-2": {
+            "sub": "google-user-2",
+            "email": "linked@example.com",
+            "email_verified": True,
+            "name": "Akun Tertaut",
+            "picture": "https://example.com/linked.png",
+        },
+    }
+
+    async def fake_verify(id_token: str) -> dict:
+        return profiles[id_token]
+
+    monkeypatch.setattr(auth_router, "verify_google_id_token", fake_verify)
+
+    first = client.post("/api/auth/google", json={"id_token": "google-token-1"})
+    assert first.status_code == 200, first.text
+    data = first.json()["data"]
+    assert data["token"].count(".") == 2
+    assert data["user"]["email"] == "google@example.com"
+    assert data["user"]["avatar_url"] == "https://example.com/avatar.png"
+    user_id = data["user"]["id"]
+
+    me = client.get("/api/users/me", headers=auth_headers(data["token"]))
+    assert me.status_code == 200
+    assert me.json()["data"]["name"] == "Google User"
+
+    # Login kedua dengan akun Google yang sama tidak membuat duplikat.
+    second = client.post("/api/auth/google", json={"id_token": "google-token-1"})
+    assert second.status_code == 200
+    assert second.json()["data"]["user"]["id"] == user_id
+
+    # Akun yang sudah terdaftar lewat email ditautkan ke Google, bukan
+    # diduplikasi.
+    registered = register(client, "linked@example.com")
+    linked = client.post("/api/auth/google", json={"id_token": "google-token-2"})
+    assert linked.status_code == 200, linked.text
+    assert linked.json()["data"]["user"]["id"] == registered["user"]["id"]
+    assert linked.json()["data"]["user"]["avatar_url"] == (
+        "https://example.com/linked.png"
+    )
+
+
+def test_google_login_rejects_invalid_token(client, monkeypatch):
+    from app.google_auth import GoogleAuthError
+    from app.routers import auth as auth_router
+
+    async def reject(_: str) -> dict:
+        raise GoogleAuthError("Token Google tidak valid atau sudah kedaluwarsa.")
+
+    monkeypatch.setattr(auth_router, "verify_google_id_token", reject)
+
+    response = client.post("/api/auth/google", json={"id_token": "rusak"})
+    assert response.status_code == 401
+    assert response.json()["message"] == (
+        "Token Google tidak valid atau sudah kedaluwarsa."
+    )
 
 
 def test_booking_payment_and_admin_approval(client):
@@ -430,3 +552,34 @@ def test_admin_rejects_seat_option_outside_category(client):
         },
     )
     assert response.status_code == 422, response.text
+
+
+def test_user_can_upload_and_delete_avatar(client):
+    data = register(client, "avatar@example.com")
+    token = data["token"]
+    headers = auth_headers(token)
+
+    uploaded = client.post(
+        "/api/users/me/avatar",
+        headers=headers,
+        files={"avatar": ("profil.png", PNG_BYTES, "image/png")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    avatar_url = uploaded.json()["data"]["avatar_url"]
+    assert "/storage/avatars/" in avatar_url
+    assert avatar_url.endswith(".png")
+
+    # Profil yang sama memuat URL foto terbaru.
+    me = client.get("/api/users/me", headers=headers)
+    assert me.json()["data"]["avatar_url"] == avatar_url
+
+    invalid = client.post(
+        "/api/users/me/avatar",
+        headers=headers,
+        files={"avatar": ("bukan-gambar.txt", b"nope", "text/plain")},
+    )
+    assert invalid.status_code == 422
+
+    deleted = client.delete("/api/users/me/avatar", headers=headers)
+    assert deleted.status_code == 200
+    assert deleted.json()["data"]["avatar_url"] is None

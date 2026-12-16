@@ -2,32 +2,49 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import bcrypt
+import jwt
 from fastapi import Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from fastapi.security import OAuth2PasswordBearer
+from pwdlib import PasswordHash
 from sqlalchemy.orm import Session
 
+from .config import settings
 from .database import get_db
 from .errors import ApiError
 from .models import PersonalAccessToken, User
 
 TOKENABLE_TYPE = "App\\Models\\User"
 
-bearer_scheme = HTTPBearer(auto_error=False)
+# Pertemuan 10: klien mengirim `Authorization: Bearer <token>`.
+# `tokenUrl` dipakai tombol "Authorize" di Swagger UI (/docs).
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
+
+# Argon2id adalah algoritma hash password yang direkomendasikan saat ini
+# (pertemuan 10). Akun lama yang dibuat Laravel masih memakai bcrypt, jadi
+# `verify_password` menerima keduanya.
+_password_hash = PasswordHash.recommended()
 
 
 def hash_password(password: str) -> str:
-    """Hash a password with bcrypt using Laravel's ``$2y$`` prefix."""
-    hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=12))
-    return hashed.decode("utf-8").replace("$2b$", "$2y$")
+    """Hash password baru memakai Argon2id."""
+    return _password_hash.hash(password)
 
 
 def verify_password(password: str, hashed: str) -> bool:
+    """Verifikasi hash Argon2 (baru) atau bcrypt (akun lama Laravel)."""
     if not hashed:
         return False
+
+    if hashed.startswith("$argon2"):
+        try:
+            return _password_hash.verify(password, hashed)
+        except Exception:  # noqa: BLE001 - hash rusak tidak boleh crash
+            return False
+
     try:
         candidate = hashed.replace("$2y$", "$2b$").encode("utf-8")
         return bcrypt.checkpw(password.encode("utf-8"), candidate)
@@ -35,13 +52,34 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
+def create_jwt(user: User) -> str:
+    """Buat access token JWT berisi `sub` (id pengguna) dan `exp`."""
+    now = datetime.now(timezone.utc)
+    payload: dict[str, Any] = {
+        "sub": str(user.id),
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.access_token_minutes),
+        "role": user.role,
+        # `jti` membuat setiap token unik meski dibuat pada detik yang sama.
+        "jti": secrets.token_urlsafe(12),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def decode_jwt(token: str) -> dict[str, Any]:
+    """Rusak, palsu, atau kedaluwarsa -> `jwt.InvalidTokenError`."""
+    return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+
+
+def is_jwt(token: str | None) -> bool:
+    return bool(token) and token.count(".") == 2
+
+
 def create_access_token(db: Session, user: User, device_name: str | None = None) -> str:
     """Create a Sanctum-compatible plain text token.
 
-    Laravel stores ``sha256(<random 40 chars>)`` in ``personal_access_tokens``
-    and hands the client ``<id>|<random 40 chars>``. Creating the row the same
-    way means tokens issued by FastAPI can be used against Laravel and vice
-    versa.
+    Dipertahankan agar token lama yang sudah tersimpan di perangkat pengguna
+    tetap bisa dipakai. Login baru memakai JWT (lihat [create_jwt]).
     """
     plain = secrets.token_urlsafe(30)[:40]
     if len(plain) < 40:
@@ -74,7 +112,19 @@ def parse_bearer_token(header: str | None) -> str | None:
 
 
 def user_from_token(db: Session, raw_token: str | None) -> User | None:
-    if not raw_token or "|" not in raw_token:
+    """Cari pengguna dari JWT (pertemuan 10) atau token Sanctum lama."""
+    if not raw_token:
+        return None
+
+    if is_jwt(raw_token):
+        try:
+            payload = decode_jwt(raw_token)
+            user_id = int(payload.get("sub", ""))
+        except (jwt.PyJWTError, TypeError, ValueError):
+            return None
+        return db.get(User, user_id)
+
+    if "|" not in raw_token:
         return None
 
     token_id, plain = raw_token.split("|", 1)
@@ -98,7 +148,9 @@ def user_from_token(db: Session, raw_token: str | None) -> User | None:
     return user
 
 
-def current_token_record(db: Session, raw_token: str | None) -> PersonalAccessToken | None:
+def current_token_record(
+    db: Session, raw_token: str | None
+) -> PersonalAccessToken | None:
     if not raw_token or "|" not in raw_token:
         return None
     token_id, plain = raw_token.split("|", 1)
@@ -114,15 +166,15 @@ def current_token_record(db: Session, raw_token: str | None) -> PersonalAccessTo
 
 def get_current_user(
     request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
-    raw = credentials.credentials if credentials else None
-    if raw is None:
-        raw = parse_bearer_token(request.headers.get("authorization"))
+    raw = token or parse_bearer_token(request.headers.get("authorization"))
     user = user_from_token(db, raw)
     if user is None:
-        raise ApiError(401, "Unauthenticated.")
+        raise ApiError(401, "Token tidak valid atau sudah kedaluwarsa.")
+    if not user.is_active:
+        raise ApiError(403, "Akun dinonaktifkan oleh admin.")
     return user
 
 

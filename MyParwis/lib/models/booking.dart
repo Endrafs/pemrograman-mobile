@@ -44,6 +44,8 @@ class BookingPayment {
   bool get isApproved => status == 'approved';
   bool get isRejected => status == 'rejected';
   bool get isMidtrans => provider == 'midtrans';
+  bool get isDp => type == 'dp';
+  bool get isSettlement => type == 'settlement';
 
   factory BookingPayment.fromJson(Map<String, dynamic> json) {
     return BookingPayment(
@@ -310,6 +312,22 @@ class Booking {
 
   double get nextPaymentAmount {
     return nextPaymentType == 'settlement' ? remainingAmount : dpAmount;
+  }
+
+  /// Pembayaran yang sudah disetujui, dipakai untuk cetak invoice.
+  List<BookingPayment> get approvedPayments {
+    return payments
+        .where((payment) => payment.isApproved)
+        .toList(growable: false);
+  }
+
+  BookingPayment? approvedPaymentOfType(String type) {
+    for (final payment in payments) {
+      if (payment.isApproved && payment.type == type) {
+        return payment;
+      }
+    }
+    return null;
   }
 
   factory Booking.fromJson(Map<String, dynamic> json) {

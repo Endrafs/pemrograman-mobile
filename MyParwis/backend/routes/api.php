@@ -47,9 +47,18 @@ Route::get('/destinations', [DestinationController::class, 'index']);
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// Alias pertemuan 10. FastAPI memakai JWT; Laravel tetap memakai Sanctum,
+// tetapi path-nya dibuat sama supaya aplikasi Flutter tidak gagal ketika
+// alamat server mengarah ke Laravel (port 80) alih-alih FastAPI (port 8000).
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
+
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/users/me', [AuthController::class, 'me']);
 
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::post('/bookings', [BookingController::class, 'store']);

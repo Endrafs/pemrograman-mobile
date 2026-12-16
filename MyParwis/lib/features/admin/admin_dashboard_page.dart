@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
 import '../../shared/widgets/brand_mark.dart';
 import '../../shared/widgets/floating_nav_bar.dart';
+import '../../shared/widgets/user_avatar.dart';
 import '../../state/app_state.dart';
 import 'admin_bookings_page.dart';
 import 'admin_buses_page.dart';
@@ -27,7 +28,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   final ValueNotifier<int> _busFormRequest = ValueNotifier<int>(0);
   late final AnimationController _switchController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 340),
+    duration: const Duration(milliseconds: 280),
     value: 1,
   );
   late final List<Widget> _pages;
@@ -113,6 +114,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final state = context.watch<AppState>();
+    final settings = state.settings;
+    final user = state.user;
 
     return Scaffold(
       backgroundColor: AppColors.black,
@@ -125,6 +129,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
             children: [
               _AdminHeader(
                 accent: accent,
+                logoUrl: settings.logoUrl,
+                companyName: settings.companyName,
+                tagline: settings.tagline,
+                userName: user?.name ?? 'Administrator',
+                avatarUrl: user?.photoUrl,
                 onRefresh: _notifyChanged,
                 onSettings: _openSettings,
                 onOpenWebPanel: _openWebPanel,
@@ -135,15 +144,24 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                   animation: _switchController,
                   builder: (context, child) {
                     final progress = _switchController.value;
-                    return Opacity(
-                      opacity: 0.35 + 0.65 * progress,
-                      child: Transform.translate(
-                        offset: Offset(0, 14 * (1 - progress)),
-                        child: child,
-                      ),
+                    // Hanya geser halus, tanpa Opacity. Opacity pada seluruh
+                    // isi tab memaksa saveLayer layar penuh tiap frame dan
+                    // justru membuat transisi berat di perangkat lambat.
+                    return Transform.translate(
+                      offset: Offset(0, 10 * (1 - progress)),
+                      child: child,
                     );
                   },
-                  child: IndexedStack(index: _index, children: _pages),
+                  child: IndexedStack(
+                    index: _index,
+                    // Hentikan ticker (mis. FireflyLayer) pada tab yang tidak
+                    // terlihat. Tanpa ini semua tab tetap beranimasi di
+                    // belakang layar dan memakan frame budget.
+                    children: [
+                      for (var i = 0; i < _pages.length; i++)
+                        TickerMode(enabled: i == _index, child: _pages[i]),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -187,6 +205,11 @@ class _AdminHeader extends StatelessWidget {
     required this.onSettings,
     required this.onOpenWebPanel,
     required this.onLogout,
+    this.logoUrl,
+    this.companyName,
+    this.tagline,
+    this.userName = 'Administrator',
+    this.avatarUrl,
   });
 
   final Color accent;
@@ -194,6 +217,11 @@ class _AdminHeader extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onOpenWebPanel;
   final VoidCallback onLogout;
+  final String? logoUrl;
+  final String? companyName;
+  final String? tagline;
+  final String userName;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +235,7 @@ class _AdminHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const BrandMark(size: 34),
+          BrandMark(size: 40, logoUrl: logoUrl),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -215,7 +243,9 @@ class _AdminHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'MyParwis',
+                  companyName ?? 'MyParwis',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -224,7 +254,7 @@ class _AdminHeader extends StatelessWidget {
                 ),
                 SizedBox(height: 1),
                 Text(
-                  'Your Comfort is Our Priority',
+                  tagline ?? 'Your Comfort is Our Priority',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -236,6 +266,16 @@ class _AdminHeader extends StatelessWidget {
               ],
             ),
           ),
+          UserAvatar(
+            name: userName,
+            url: avatarUrl,
+            size: 30,
+            background: accent.withOpacity(0.16),
+            foreground: accent,
+            borderColor: accent.withOpacity(0.35),
+            borderWidth: 1,
+          ),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(

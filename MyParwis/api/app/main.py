@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from strawberry.fastapi import GraphQLRouter
@@ -22,13 +23,55 @@ from .security import parse_bearer_token, user_from_token
 from .serializers import reset_request_base_url, set_request_base_url
 from .services.storage import storage_root
 
+# Group the interactive OpenAPI docs instead of dumping all 40+ operations in
+# one list. The tag names match the APIRouter tags in `app/routers/`.
+OPENAPI_TAGS = [
+    {
+        "name": "public",
+        "description": "Health check, pengaturan publik, katalog PO Bus, dan destinasi.",
+    },
+    {
+        "name": "auth",
+        "description": (
+            "Registrasi, login, profil pengguna, dan logout. "
+            "Login mengembalikan **Access Token JWT** (`Bearer`)."
+        ),
+    },
+    {
+        "name": "bookings",
+        "description": "Pemesanan, ketersediaan unit, pembayaran, dan sinkronisasi Midtrans.",
+    },
+    {
+        "name": "payments",
+        "description": "Webhook notifikasi pembayaran Midtrans.",
+    },
+    {
+        "name": "admin",
+        "description": "Operasi khusus admin: pesanan, pembayaran, PO Bus, dan pengaturan.",
+    },
+]
+
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
     description=(
-        "REST API dan GraphQL untuk aplikasi MyParwis. "
-        "Token memakai format Sanctum sehingga kompatibel dengan Laravel."
+        "REST API dan GraphQL untuk aplikasi MyParwis.\n\n"
+        "* **REST** berada di prefix `/api`.\n"
+        "* **GraphQL** tersedia di `/graphql` dan `/api/graphql`; buka salah "
+        "satunya di browser untuk memakai GraphiQL interaktif.\n\n"
+        "Autentikasi memakai **JWT** (`POST /api/auth/login` lalu tekan "
+        "Authorize di Swagger). Token Sanctum lama tetap diterima."
     ),
+    openapi_tags=OPENAPI_TAGS,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    swagger_ui_parameters={
+        # Keep a token between page reloads and show request timing in the
+        # "Try it out" panel.
+        "persistAuthorization": True,
+        "displayRequestDuration": True,
+    },
 )
 
 app.add_middleware(
@@ -103,9 +146,27 @@ def root():
         "app": settings.app_name,
         "rest": "/api",
         "graphql": "/graphql",
+        "graphql_api_alias": "/api/graphql",
         "docs": "/docs",
+        "redoc": "/redoc",
+        "openapi": "/openapi.json",
         "health": "/api/health",
     }
+
+
+# The Flutter app and many REST clients work under `/api`, so expose the
+# interactive docs there too instead of returning 404.
+@app.get("/api/docs", include_in_schema=False)
+@app.get("/api/redoc", include_in_schema=False)
+@app.get("/api/openapi.json", include_in_schema=False)
+@app.get("/api/graphiql", include_in_schema=False)
+@app.get("/graphiql", include_in_schema=False)
+def api_alias_redirect(request: Request):
+    """Redirect API-prefixed documentation URLs to their canonical routes."""
+    path = request.url.path.removeprefix("/api")
+    if path == "/graphiql":
+        path = "/graphql"
+    return RedirectResponse(url=path, status_code=307)
 
 
 @app.get("/health", tags=["public"])

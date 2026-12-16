@@ -13,7 +13,7 @@ from strawberry.types import Info
 from graphql import GraphQLError
 from ..models import Booking, Bus, Destination, Payment, User
 from ..schemas import BusPayload, SettingsPayload
-from ..security import create_access_token, hash_password, verify_password
+from ..security import create_jwt, hash_password, verify_password
 from ..serializers import (
     app_setting_admin,
     app_setting_public,
@@ -39,6 +39,7 @@ class UserType:
     email: str
     phone: Optional[str]
     role: str
+    is_active: bool
     avatar_url: Optional[str]
     created_at: Optional[str]
 
@@ -812,9 +813,9 @@ class Mutation:
         )
         db.add(user)
         db.flush()
-        token = create_access_token(db, user, input.device_name)
         db.commit()
         db.refresh(user)
+        token = create_jwt(user)
         return AuthPayloadType(
             message="Registrasi berhasil.", user=_user(user), token=token
         )
@@ -825,7 +826,9 @@ class Mutation:
         user = db.scalar(select(User).where(User.email == input.email.strip().lower()))
         if user is None or not verify_password(input.password, user.password):
             raise GraphQLError("Email atau password salah.")
-        token = create_access_token(db, user, input.device_name)
+        if not user.is_active:
+            raise GraphQLError("Akun dinonaktifkan oleh admin.")
+        token = create_jwt(user)
         db.commit()
         return AuthPayloadType(message="Login berhasil.", user=_user(user), token=token)
 

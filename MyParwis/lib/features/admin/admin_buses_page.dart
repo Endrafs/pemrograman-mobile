@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/layout_metrics.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/bus.dart';
 import '../../shared/widgets/bus_logo_view.dart';
@@ -200,7 +201,12 @@ class _AdminBusesTabState extends State<AdminBusesTab> {
     return RefreshIndicator(
       onRefresh: () => _load(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 128),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          14,
+          20,
+          floatingNavScrollPadding(context),
+        ),
         children: [
           Row(
             children: [
@@ -1129,20 +1135,20 @@ class _AdminBusFormState extends State<AdminBusForm> {
             children: [
               if (hasPending)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   child: Image.memory(
                     Uint8List.fromList(_pendingLogoBytes!),
-                    width: 68,
-                    height: 68,
-                    fit: BoxFit.cover,
+                    width: 84,
+                    height: 84,
+                    fit: BoxFit.contain,
                   ),
                 )
               else
                 BusLogoView(
                   name: _nameController.text,
                   url: _logoUrl,
-                  size: 68,
-                  radius: 16,
+                  size: 84,
+                  radius: 18,
                 ),
               const SizedBox(width: 14),
               Expanded(

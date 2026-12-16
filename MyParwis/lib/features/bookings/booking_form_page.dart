@@ -7,6 +7,7 @@ import '../../core/theme/glassmorphism.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/bus.dart';
 import '../../shared/widgets/bus_photo_view.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 import 'booking_detail_page.dart';
 
@@ -237,6 +238,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
       backgroundColor: AppColors.black,
       appBar: AppBar(
         titleSpacing: 8,
+        leading: const Center(child: GlassBackButton()),
         title: const Text(
           'Pesan PO Bus',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +7,7 @@ import '../../core/config/app_config.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
+import '../../services/google_auth_service.dart';
 import '../../shared/widgets/brand_mark.dart';
 import '../../state/app_state.dart';
 import 'register_page.dart';
@@ -23,6 +26,7 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _obscurePassword = true;
   bool _submitting = false;
+  bool _googleSubmitting = false;
   bool _checkingConnection = false;
   String? _error;
 
@@ -35,6 +39,10 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+
+    if (_submitting || _googleSubmitting) {
+      return;
+    }
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
@@ -64,19 +72,52 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  /// Buka pemilih akun Google lalu kirim ID token ke backend.
+  Future<void> _signInWithGoogle() async {
+    FocusScope.of(context).unfocus();
+
+    if (_submitting || _googleSubmitting) {
+      return;
+    }
+
+    setState(() {
+      _googleSubmitting = true;
+      _error = null;
+    });
+
+    final state = context.read<AppState>();
+
+    try {
+      final signedIn = await state.loginWithGoogle();
+      if (!signedIn && mounted) {
+        // Pengguna menutup dialog akun: bukan error, cukup bersihkan status.
+        setState(() => _googleSubmitting = false);
+      }
+    } on GoogleAuthException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _error = error.message);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => _error = _messageFor(error));
+    } finally {
+      if (mounted) {
+        setState(() => _googleSubmitting = false);
+      }
+    }
+  }
+
   String _messageFor(Object error) {
     if (error is ApiException) {
       return error.firstValidationMessage() ?? error.message;
     }
+    if (error is GoogleAuthException) {
+      return error.message;
+    }
     return 'Tidak dapat masuk saat ini. Silakan coba lagi.';
-  }
-
-  void _fillDemoAccount() {
-    setState(() {
-      _emailController.text = 'rian@myparwis.test';
-      _passwordController.text = 'password';
-      _error = null;
-    });
   }
 
   Future<void> _checkConnection() async {
@@ -318,10 +359,12 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const BrandMark(
+                        BrandMark(
                           size: 52,
                           showWordmark: true,
                           wordmarkSize: 24,
+                          logoUrl: state.settings.logoUrl,
+                          wordmark: state.settings.companyName,
                         ),
                         const SizedBox(height: 40),
                         Text(
@@ -402,7 +445,9 @@ class _LoginPageState extends State<LoginPage> {
                           height: 54,
                           child: FilledButton(
                             key: const Key('login_submit'),
-                            onPressed: _submitting ? null : _submit,
+                            onPressed: (_submitting || _googleSubmitting)
+                                ? null
+                                : _submit,
                             style: FilledButton.styleFrom(
                               backgroundColor: accent,
                               foregroundColor: Colors.white,
@@ -427,9 +472,33 @@ class _LoginPageState extends State<LoginPage> {
                                 : const Text('Masuk'),
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        _DemoAccountCard(onFill: _fillDemoAccount),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(child: Divider(color: AppColors.border)),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Text(
+                                'atau',
+                                style: TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Divider(color: AppColors.border)),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _GoogleSignInButton(
+                          loading: _googleSubmitting,
+                          enabled: !_submitting && !_googleSubmitting,
+                          onPressed: _signInWithGoogle,
+                        ),
+                        const SizedBox(height: 16),
                         Wrap(
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
@@ -462,7 +531,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             TextButton.icon(
                               key: const Key('login_server_settings'),
-                              onPressed: _submitting
+                              onPressed: (_submitting || _googleSubmitting)
                                   ? null
                                   : _openServerSettings,
                               style: TextButton.styleFrom(
@@ -501,7 +570,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             ),
                             TextButton(
-                              onPressed: _submitting
+                              onPressed: (_submitting || _googleSubmitting)
                                   ? null
                                   : () => Navigator.of(context).push(
                                       MaterialPageRoute<void>(
@@ -570,67 +639,132 @@ class _ErrorBanner extends StatelessWidget {
   }
 }
 
-class _DemoAccountCard extends StatelessWidget {
-  const _DemoAccountCard({required this.onFill});
+class _GoogleSignInButton extends StatelessWidget {
+  const _GoogleSignInButton({
+    required this.loading,
+    required this.enabled,
+    required this.onPressed,
+  });
 
-  final VoidCallback onFill;
+  final bool loading;
+  final bool enabled;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return LiquidGlass(
-      borderRadius: 18,
-      blur: 16,
-      opacity: 0.07,
-      shadow: false,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withOpacity(0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.science_outlined,
-              size: 20,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+    final scheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 52,
+      child: OutlinedButton(
+        key: const Key('login_google'),
+        onPressed: enabled ? onPressed : null,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.text,
+          backgroundColor: AppColors.card.withValues(alpha: 0.55),
+          side: BorderSide(color: AppColors.border.withValues(alpha: 0.9)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Akun demo',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+          textStyle: const TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        child: loading
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: scheme.primary,
                 ),
-                SizedBox(height: 2),
-                Text(
-                  'rian@myparwis.test • password',
-                  style: TextStyle(color: AppColors.muted, fontSize: 11.5),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: onFill,
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.primary,
-              minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: const Text('Isi'),
-          ),
-        ],
+              )
+            : const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _GoogleLogo(size: 19),
+                  SizedBox(width: 10),
+                  Text('Masuk dengan Google'),
+                ],
+              ),
       ),
     );
   }
+}
+
+/// Logo "G" empat warna yang ringan (tanpa aset gambar).
+class _GoogleLogo extends StatelessWidget {
+  const _GoogleLogo({this.size = 20});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: Size.square(size), painter: _GoogleLogoPainter());
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  static const _blue = Color(0xFF4285F4);
+  static const _red = Color(0xFFEA4335);
+  static const _yellow = Color(0xFFFBBC05);
+  static const _green = Color(0xFF34A853);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.20;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - stroke) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+
+    // Empat busur warna khas Google.
+    canvas.drawArc(
+      rect,
+      -math.pi * 0.25,
+      math.pi * 0.5,
+      false,
+      paint..color = _blue,
+    );
+    canvas.drawArc(
+      rect,
+      math.pi * 0.25,
+      math.pi * 0.5,
+      false,
+      paint..color = _green,
+    );
+    canvas.drawArc(
+      rect,
+      math.pi * 0.75,
+      math.pi * 0.5,
+      false,
+      paint..color = _yellow,
+    );
+    canvas.drawArc(
+      rect,
+      math.pi * 1.25,
+      math.pi * 0.5,
+      false,
+      paint..color = _red,
+    );
+
+    // Palang biru yang membuat bentuknya terbaca sebagai huruf G.
+    final barPaint = Paint()..color = _blue;
+    canvas.drawRect(
+      Rect.fromLTWH(
+        center.dx - stroke * 0.15,
+        center.dy - stroke / 2,
+        radius + stroke * 0.15,
+        stroke,
+      ),
+      barPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GoogleLogoPainter oldDelegate) => false;
 }

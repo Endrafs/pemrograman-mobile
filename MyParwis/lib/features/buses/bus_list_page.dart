@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
+import '../../core/theme/layout_metrics.dart';
 import '../../models/bus.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 import 'bus_detail_page.dart';
 import 'widgets/bus_card.dart';
@@ -117,6 +119,9 @@ class _BusListPageState extends State<BusListPage> {
       backgroundColor: AppColors.black,
       appBar: AppBar(
         titleSpacing: 20,
+        leading: Navigator.of(context).canPop()
+            ? const Center(child: GlassBackButton())
+            : null,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -254,7 +259,12 @@ class _BusListPageState extends State<BusListPage> {
       color: Theme.of(context).colorScheme.primary,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 124),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          floatingNavScrollPadding(context),
+        ),
         itemCount: _buses.length,
         separatorBuilder: (_, __) => const SizedBox(height: 14),
         itemBuilder: (context, index) {

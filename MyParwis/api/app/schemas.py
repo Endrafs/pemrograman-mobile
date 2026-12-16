@@ -39,6 +39,13 @@ class RegisterPayload(BaseModel):
         return value
 
 
+class GoogleLoginPayload(BaseModel):
+    """ID token dari `google_sign_in` di aplikasi Flutter."""
+
+    id_token: str = Field(min_length=1)
+    device_name: str | None = Field(default=None, max_length=100)
+
+
 class BookingPayload(BaseModel):
     bus_id: int
     destination_id: int | None = None

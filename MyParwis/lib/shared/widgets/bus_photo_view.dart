@@ -1,8 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-
 class BusPhotoView extends StatelessWidget {
   const BusPhotoView({
     super.key,
@@ -23,7 +21,14 @@ class BusPhotoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    // Decode only as many pixels as the card can show. This keeps memory and
+    // decode time low without changing the rendered layout.
+    final logicalWidth = width.isFinite
+        ? width
+        : MediaQuery.sizeOf(context).width;
+    final cacheWidth = (logicalWidth * MediaQuery.devicePixelRatioOf(context))
+        .round();
 
     return ClipRRect(
       borderRadius: borderRadius,
@@ -31,26 +36,28 @@ class BusPhotoView extends StatelessWidget {
         width: width,
         height: height,
         child: (url == null || url!.isEmpty)
-            ? _placeholder(accent)
+            ? _placeholder(scheme)
             : CachedNetworkImage(
                 imageUrl: url!,
                 fit: fit,
-                placeholder: (context, value) => _placeholder(accent),
-                errorWidget: (context, value, error) => _placeholder(accent),
+                memCacheWidth: cacheWidth > 0 ? cacheWidth : null,
+                placeholder: (context, value) => _placeholder(scheme),
+                errorWidget: (context, value, error) => _placeholder(scheme),
               ),
       ),
     );
   }
 
-  Widget _placeholder(Color accent) {
+  Widget _placeholder(ColorScheme scheme) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(AppColors.card, accent, 0.28) ?? AppColors.card,
-            AppColors.surface,
+            Color.lerp(scheme.surfaceContainerHigh, scheme.primary, 0.28) ??
+                scheme.surfaceContainerHigh,
+            scheme.surface,
           ],
         ),
       ),
@@ -58,7 +65,7 @@ class BusPhotoView extends StatelessWidget {
         child: Icon(
           Icons.directions_bus_filled_rounded,
           size: iconSize,
-          color: Colors.white.withOpacity(0.55),
+          color: scheme.onSurface.withValues(alpha: 0.55),
         ),
       ),
     );

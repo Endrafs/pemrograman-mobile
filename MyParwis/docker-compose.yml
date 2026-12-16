@@ -60,6 +60,8 @@ services:
     env_file:
       - path: ./backend/.env
         required: false
+    # `JWT_SECRET` dan `JWT_ACCESS_TOKEN_MINUTES` ikut terbaca dari
+    # backend/.env lewat env_file di atas (lihat api/.env.example).
     environment: *api_env
     ports:
       - "${API_PORT:-8000}:8000"

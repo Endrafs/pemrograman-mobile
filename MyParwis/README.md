@@ -1,6 +1,6 @@
 # MyParwis — Aplikasi Flutter
 
-Aplikasi pelanggan MyParwis untuk pemesanan **PO Bus** pariwisata (Big Bus & Medium Bus). Dokumentasi cara menjalankan backend, akun demo, tema, dan tangkapan layar ada di README ini serta folder [`docs/`](docs/).
+Aplikasi pelanggan MyParwis untuk pemesanan **PO Bus** pariwisata (Big Bus & Medium Bus). Dokumentasi cara menjalankan backend, akun pengembangan, tema, dan tangkapan layar ada di README ini serta folder [`docs/`](docs/).
 
 ## Ringkasan
 
@@ -9,8 +9,10 @@ Aplikasi pelanggan MyParwis untuk pemesanan **PO Bus** pariwisata (Big Bus & Med
 - Splash, login, registrasi, beranda, katalog PO Bus, detail PO Bus, profil.
 - Booking: form tanggal/tujuan, cek ketersediaan, buat pesanan, detail + instruksi transfer.
 - Pembayaran: **Midtrans Snap (sandbox)** dengan fallback transfer manual, unggah bukti DP/pelunasan, riwayat pembayaran, timeline status, pembatalan.
+- **Cetak invoice** PDF setelah pembayaran **DP** dan **Pelunasan** disetujui: pratinjau, cetak, dan bagikan langsung dari aplikasi.
+- **Autentikasi JWT** (Argon2 + `flutter_secure_storage`) dengan data pesanan terpisah per pengguna.
 - Bukti transfer dari kamera/galeri dikompres di aplikasi (maks. 1600 px) dan diterima backend hingga 8 MB.
-- **FastAPI** (REST + GraphQL) sebagai API utama di `api/`, memakai database dan token Sanctum yang sama dengan Laravel.
+- **FastAPI** (REST + GraphQL) sebagai API utama di `api/`, memakai database yang sama dengan Laravel. Skema database dikelola **Alembic**.
 - **Laravel + Filament V3** sebagai panel admin di `backend/`.
 
 ## Daftar PO Bus (Big Bus & Medium Bus)
@@ -118,19 +120,37 @@ memilih override.
 
 ### Status Build
 - ✅ `flutter analyze` - 0 error / 0 warning (hanya info deprecation lama)
-- ✅ `flutter test` - **24 test lulus**
+- ✅ `flutter test` - **36 test lulus**
 - ✅ `flutter build web` - Success
-- ✅ `flutter build apk --release` - Success (`app-release.apk`, ±58,7 MB)
-- ✅ FastAPI `pytest` - **15 test lulus**
+- ✅ `flutter build apk --release` - Success (`app-release.apk`, ±22,5 MB, arm64-v8a)
+- ✅ FastAPI `pytest` - **26 test lulus**
 - ✅ Laravel `php artisan test` - **45 test lulus / 243 assertion**
 
-> Build APK release memakai **JDK 21**:
-> `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 flutter build apk --release`.
+> Build APK release memakai **JDK 21** dan obfuscation:
+> `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols`.
 > JDK 17 memicu bug lint AGP pada plugin `image_picker_android`.
+>
+> APK release sengaja hanya memuat **arm64-v8a** agar ukurannya turun dari
+> ±98 MB (fat APK tiga ABI) menjadi ±22 MB. Build debug tetap multi-ABI untuk
+> emulator dan perangkat lama. Untuk app bundle, seluruh ABI tetap disertakan
+> dan Google Play yang memilih split sesuai perangkat.
+>
+> **Ringan tanpa mengubah UI:** library native FVP/FFmpeg (±14 MB) hanya
+> dipakai di Linux desktop dan dikeluarkan dari APK Android lewat
+> `packaging.jniLibs.excludes`; Android memakai `video_player` resmi. R8
+> (`minifyEnabled`) dan resource shrinker juga aktif, dan build release
+> memakai `--obfuscate`. Symbol map untuk membaca stack trace crash tersimpan
+> di `build/symbols/app.android-arm64.symbols` (jangan dihapus saat merilis).
+> Gambar jaringan didecode sesuai ukuran tampil, semua panel berbagi satu
+> `LiquidGlassLayer`, kunang-kunang berjalan ±10 fps di dalam
+> `RepaintBoundary`, dan preferensi tema disimpan dengan string tetap agar
+> tetap terbaca setelah update build ter-obfuscate.
 
-### Akun Demo
-- `admin@myparwis.test` / `password` - Admin panel
-- `rian@myparwis.test` / `password` - Customer app
+### Akun Pengembangan
+Akun ini dibuat oleh seeder backend untuk pengujian. Aplikasi **tidak**
+menampilkan pintasan akun demo; masuklah secara manual atau lewat Google.
+- `admin@myparwis.test` / `password` - panel admin web/Filament
+- `rian@myparwis.test` / `password` - contoh data customer
 
 ### Pembayaran Midtrans (Sandbox)
 
@@ -273,16 +293,107 @@ flutter run -d chrome
 ```
 
 - Panel admin: <http://MyParwis/admin> (`admin@myparwis.test` / `password`).
-- GraphQL Playground: <http://127.0.0.1:8000/graphql>.
-- Dokumentasi REST: <http://127.0.0.1:8000/docs>.
+- GraphiQL (GraphQL IDE): <http://127.0.0.1:8000/graphql>.
+- Dokumentasi REST: <http://127.0.0.1:8000/docs> (Swagger UI) dan
+  <http://127.0.0.1:8000/redoc> (ReDoc).
 
 Untuk emulator Android gunakan `--dart-define=API_BASE_URL=http://10.0.2.2:8000/api`.
+
+**Autentikasi JWT.** Isi `JWT_SECRET` di `backend/.env` (atau `api/.env`) sebelum
+dipakai di perangkat nyata; nilai contoh ada di `api/.env.example`. Login
+aplikasi memakai `POST /api/auth/login`, sedangkan token dan profil per
+pengguna diambil lewat `GET /api/users/me`.
+
+> Gunakan alamat **FastAPI** `http://<host>:8000/api` agar mendapat token JWT.
+> Alamat Laravel (port `80`, mis. `http://MyParwis/api`) hanya untuk panel admin;
+> aplikasi tetap bisa login ke sana lewat alias `/api/auth/*`, tetapi tokennya
+> Sanctum, bukan JWT. Pesan **"The route api/auth/login could not be found"**
+> berarti aplikasi masih menunjuk ke Laravel lama — ubah server ke port `8000`
+> atau perbarui backend Laravel.
+
+### Login dengan Google
+
+Tombol **Masuk dengan Google** memakai `google_sign_in` di Flutter, lalu
+mengirim ID token ke `POST /api/auth/google` (FastAPI). Server memverifikasi
+token ke `https://oauth2.googleapis.com/tokeninfo`, mencocokkan `aud` dengan
+daftar client ID, lalu membuat/menautkan akun berdasarkan `google_id`/email.
+Foto profil Google disimpan di `users.avatar_path` dan ditampilkan lewat
+`avatar_url`. Pengguna juga dapat mengganti atau menghapus fotonya dari halaman
+**Profil** (kamera/galeri) melalui `POST`/`DELETE /api/users/me/avatar`; foto
+Google tetap dipakai sebagai awal sampai pengguna mengunggah foto sendiri.
+
+1. Buat **OAuth Client ID** di Google Cloud Console:
+   - **Web application** — dipakai sebagai `serverClientId` Android dan
+     menjadi `aud` yang diterima server.
+   - **Android** — daftarkan package `com.example.prototype` beserta SHA-1
+     fingerprint keystore debug/release.
+   - **iOS** — bila memakai iPhone/macOS.
+   Aktifkan **Google Identity Services** pada project tersebut.
+2. Isi daftar client ID yang diizinkan di `api/.env` (atau `backend/.env`),
+   dipisah koma:
+   ```dotenv
+   GOOGLE_CLIENT_IDS=123-web.apps.googleusercontent.com,456-ios.apps.googleusercontent.com
+   ```
+3. Build Flutter dengan client ID yang sesuai:
+   ```bash
+   # Android: Web/server client ID dipakai sebagai serverClientId
+   flutter run \
+     --dart-define=GOOGLE_SERVER_CLIENT_ID=123-web.apps.googleusercontent.com
+   # iOS/macOS juga membutuhkan client ID aplikasi
+   flutter run \
+     --dart-define=GOOGLE_CLIENT_ID=456-ios.apps.googleusercontent.com
+   ```
+4. iOS: tambahkan `GIDClientID` (client ID iOS) di `ios/Runner/Info.plist`.
+   Android: bila tidak memakai `google-services.json`, `serverClientId` di atas
+   sudah cukup. Untuk build release, daftarkan juga SHA-1 keystore release.
+
+Bila `GOOGLE_CLIENT_IDS` atau dart-define belum diisi, tombol tetap tampil
+tetapi menampilkan pesan bahwa login Google belum dikonfigurasi, bukan gagal
+tanpa penjelasan.
+
+**Migrasi database.** `bash api/run.sh` otomatis menjalankan Alembic. Untuk
+menjalankannya manual:
+
+```bash
+cd api && python3 -m app.migrate
+```
+
+Database lama yang dibuat sebelum Alembic akan ditandai sebagai revisi `0001`
+lalu dinaikkan ke `head` tanpa membuat ulang tabel.
 
 **Linux desktop:** `video_player` resmi tidak mendukung Linux, jadi aplikasi
 memakai plugin `fvp` (libmdk + FFmpeg bawaan) khusus di platform Linux. Build
 pertama akan mengunduh SDK video (±20 MB) dan memakai dekoder FFmpeg software
 agar tidak crash di driver GPU WSL 2. Jalankan dengan `flutter run -d linux`;
 platform Android/iOS/web tetap memakai implementasi resmi.
+
+**Tampilan liquid glass:** halaman utama memakai `liquid_glass_renderer` untuk
+search bar, hero, kartu tujuan, dan bottom bar. Semua warna
+diambil dari `Theme.of(context).colorScheme`, jadi Light/Dark dan warna aksen
+mengikuti pengaturan pengguna. Kaca dibuat bening agar terbaca sebagai kaca:
+tint/opacity rendah, `frost` 0–0,9, dan satu `LiquidGlassLayer` bersama di
+`AuroraBackground` untuk semua panel halaman. Setiap layer memakai **depth**
+(ketebalan bevel / `refractionHeight`) dan **splay** (sebaran refraksi /
+`refractionAmount`) yang konsisten, sehingga tepi kaca punya ketebalan 3D dan
+pantulan yang menyebar tanpa membuat latar buram. Efek fluida muncul dari
+indikator bottom bar yang melebur ke bar (`LiquidGlassBlendGroup`) sambil
+memanjang-menyempit saat bergerak, glow sentuh pada hero, dan squash-stretch
+(`LiquidStretch`) pada search bar, avatar, serta tombol kembali. Hanya hero dan
+bottom bar yang butuh sampel sendiri, dan keduanya dibungkus
+`LiquidGlassCapture` kecil sehingga pembacaan backdrop hanya seluas panel, bukan
+seluruh layar. Kartu PO Bus memakai scrim translusen biasa (bukan kaca) agar
+carousel tidak menyalin backdrop per kartu. Dengan begitu kaca tetap mengikuti
+konten saat daftar di-scroll tanpa salinan backdrop besar tiap panel. Latar
+halaman utama memakai orb ambient dan kunang-kunang tema yang ringan (sekitar
+10 fps, 8 partikel, tanpa `MaskFilter.blur`, otomatis berhenti saat tab
+tersembunyi atau mode kurangi animasi aktif). Perpindahan tab memakai `PageView`
+sehingga bisa digeser atau diketuk dengan animasi, dan route baru memakai
+transisi halaman global `FadeForwards`/`Cupertino`.
+Refraksi penuh membutuhkan Impeller + Flutter GPU; flag `EnableFlutterGPU`
+sudah diaktifkan untuk Android dan iOS/macOS. Di web, Linux, atau perangkat
+yang tidak mendukung Flutter GPU, renderer otomatis beralih ke `FakeGlass`.
+Gambar PO Bus juga didekode sesuai ukuran tampil (`memCacheWidth`) dan daftar
+horizontal memakai cache ekstent kecil supaya memori/GPU lebih hemat.
 
 ### Akses panel admin di http://MyParwis/admin
 
@@ -392,7 +503,18 @@ Menu **Profil → Status server** menampilkan kondisi backend secara terpisah:
 ### GraphQL
 
 Endpoint tersedia di `/graphql` (alias `/api/graphql`) memakai Strawberry GraphQL.
-Token Sanctum yang sama dipakai untuk REST maupun GraphQL:
+Buka salah satu URL itu di browser untuk **GraphiQL** interaktif; skema GraphQL
+juga bisa diintrospeksi lewat `__schema` seperti biasa. Access token JWT yang
+sama dipakai untuk REST maupun GraphQL. Aplikasi Flutter saat ini memakai REST
+di `/api`, sementara GraphQL tersedia untuk klien lain atau pengembangan
+lanjutan.
+
+Dokumentasi REST interaktif ada di `/docs` (Swagger UI) dan `/redoc`
+(ReDoc), dengan skema OpenAPI di `/openapi.json`. Alias `/api/docs`,
+`/api/redoc`, dan `/api/openapi.json` juga tersedia agar konsisten dengan
+prefix API yang dipakai aplikasi.
+
+Contoh query GraphQL:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/graphql \

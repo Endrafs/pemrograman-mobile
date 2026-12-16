@@ -115,6 +115,36 @@ class ApiClient {
     }
   }
 
+  /// Kirim body `application/x-www-form-urlencoded`.
+  ///
+  /// Endpoint `POST /auth/login` memakai `OAuth2PasswordRequestForm`
+  /// (pertemuan 10), jadi field dikirim sebagai form, bukan JSON.
+  Future<Map<String, dynamic>> postForm(
+    String path, {
+    Map<String, String> fields = const {},
+    Duration? timeout,
+  }) async {
+    try {
+      final response = await _client
+          .post(
+            _uri(path),
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/x-www-form-urlencoded',
+              if (token != null && token!.isNotEmpty)
+                'Authorization': 'Bearer $token',
+            },
+            body: fields,
+          )
+          .timeout(timeout ?? AppConfig.requestTimeout);
+      return _decode(response);
+    } on TimeoutException {
+      throw ApiException(message: _timeoutMessage);
+    } on http.ClientException {
+      throw ApiException(message: _connectionMessage);
+    }
+  }
+
   Future<Map<String, dynamic>> delete(String path) async {
     try {
       final response = await _client

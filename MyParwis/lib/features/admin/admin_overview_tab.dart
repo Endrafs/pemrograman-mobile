@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/layout_metrics.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/admin.dart';
 import '../../../models/booking.dart';
@@ -105,7 +106,12 @@ class _AdminOverviewTabState extends State<AdminOverviewTab> {
     return RefreshIndicator(
       onRefresh: () => _load(),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 128),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          floatingNavScrollPadding(context),
+        ),
         children: [
           AdminReveal(
             child: Column(

@@ -98,10 +98,10 @@ class BusCard extends StatelessWidget {
                         BusLogoView(
                           name: bus.name,
                           url: bus.logoUrl,
-                          size: 32,
-                          radius: 9,
+                          size: 44,
+                          radius: 13,
                         ),
-                        const SizedBox(width: 9),
+                        const SizedBox(width: 11),
                         Expanded(
                           child: Text(
                             bus.name,

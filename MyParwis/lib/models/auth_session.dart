@@ -1,17 +1,22 @@
 import 'app_user.dart';
 
 class AuthSession {
-  const AuthSession({required this.user, required this.token});
+  const AuthSession({required this.token, this.user});
 
-  final AppUser user;
+  /// Access token JWT (`header.payload.signature`).
   final String token;
 
+  /// Null bila server hanya mengembalikan token (mis. login OAuth2 form);
+  /// `AppState` kemudian mengambil profil lewat `GET /users/me`.
+  final AppUser? user;
+
   factory AuthSession.fromJson(Map<String, dynamic> json) {
+    final rawUser = json['user'];
+    final rawToken = json['access_token'] ?? json['token'];
+
     return AuthSession(
-      user: AppUser.fromJson(
-        (json['user'] as Map<String, dynamic>?) ?? const {},
-      ),
-      token: json['token']?.toString() ?? '',
+      token: rawToken?.toString() ?? '',
+      user: rawUser is Map<String, dynamic> ? AppUser.fromJson(rawUser) : null,
     );
   }
 }

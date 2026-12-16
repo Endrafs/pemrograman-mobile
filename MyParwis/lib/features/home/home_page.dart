@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/network/api_exception.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/glassmorphism.dart';
-import '../../models/app_settings.dart';
+import '../../core/theme/layout_metrics.dart';
+import '../../core/theme/liquid_glass_theme.dart';
 import '../../models/bus.dart';
-import '../../shared/widgets/brand_mark.dart';
 import '../../state/app_state.dart';
 import '../buses/bus_detail_page.dart';
 import '../buses/bus_list_page.dart';
-import '../buses/widgets/bus_card.dart';
+import 'widgets/destination_glass_card.dart';
+import 'widgets/glass_bus_card.dart';
+import 'widgets/home_backdrop.dart';
+import 'widgets/home_header.dart';
+import 'widgets/home_hero_banner.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, this.onOpenBuses, this.onOpenProfile});
@@ -106,89 +109,100 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showDestination(Destination destination) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.card,
+      backgroundColor: scheme.surfaceContainerHigh,
+      showDragHandle: false,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
       ),
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
+      builder: (sheetContext) {
+        final sheetScheme = Theme.of(sheetContext).colorScheme;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: accent.withOpacity(0.14),
-                    borderRadius: BorderRadius.circular(14),
+                    color: sheetScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Icon(Icons.place_rounded, color: accent),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        destination.name,
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: sheetScheme.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.place_rounded,
+                      color: sheetScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          destination.name,
+                          style: TextStyle(
+                            color: sheetScheme.onSurface,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Biaya tambahan ${destination.additionalPriceLabel}',
-                        style: TextStyle(color: AppColors.muted, fontSize: 12),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Biaya tambahan ${destination.additionalPriceLabel}',
+                          style: TextStyle(
+                            color: sheetScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Biaya tujuan akan ditambahkan ke total sewa PO Bus saat Anda membuat pesanan.',
+                style: TextStyle(
+                  color: sheetScheme.onSurfaceVariant,
+                  fontSize: 12.5,
+                  height: 1.55,
                 ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Biaya tujuan akan ditambahkan ke total sewa PO Bus saat Anda membuat pesanan.',
-              style: TextStyle(
-                color: AppColors.muted,
-                fontSize: 12.5,
-                height: 1.55,
               ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  _openBuses();
-                },
-                child: const Text('Lihat PO Bus tersedia'),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    _openBuses();
+                  },
+                  child: const Text('Lihat PO Bus tersedia'),
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -197,133 +211,135 @@ class _HomePageState extends State<HomePage> {
     final state = context.watch<AppState>();
     final settings = state.settings;
     final user = state.user;
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: AppColors.black,
-      body: AuroraBackground(
-        accent: accent,
-        child: SafeArea(
-          bottom: false,
-          child: RefreshIndicator(
-            onRefresh: _load,
-            color: accent,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 132),
-              children: [
-                _Header(
-                  settings: settings,
-                  initial: user?.initial ?? 'M',
-                  onProfileTap: widget.onOpenProfile,
-                ),
-                const SizedBox(height: 26),
-                Text(
-                  'Halo, ${user?.firstName ?? 'Sahabat'}',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Mau liburan ke mana hari ini?',
-                  style: TextStyle(
-                    color: AppColors.text,
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.7,
-                    height: 1.2,
+      backgroundColor: scheme.surface,
+      extendBody: true,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const RepaintBoundary(child: HomeBackdrop()),
+          SafeArea(
+            bottom: false,
+            // One glass layer outside the scrolling list. The layer stays
+            // anchored to the viewport while its shapes scroll with the
+            // content, so the backdrop sample cannot lag behind and show a
+            // stale strip of the background (the scroll bug in Revision/1.png).
+            // Shapes that need their own local backdrop (the hero gradient)
+            // opt out with a small `LiquidGlassCapture`.
+            child: LiquidGlassLayer(
+              settings: AppGlassTheme.settings(
+                context,
+                tintAmount: 0.20,
+                // Tanpa frost: seluruh chrome beranda berbagi satu sampel dan
+                // tetap ringan saat daftar di-scroll. Depth/splay memberi
+                // pantulan tepi yang jelas tanpa membuat latar buram.
+                frost: 0,
+                depth: 10,
+                splay: 24,
+                bevelShadowStrength: 0.02,
+              ),
+              defaultAppearance: AppGlassTheme.appearance(
+                context,
+                opacity: 0.09,
+              ),
+              child: RefreshIndicator(
+                onRefresh: _load,
+                color: scheme.primary,
+                backgroundColor: scheme.surfaceContainerHigh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    14,
+                    20,
+                    floatingNavScrollPadding(context),
                   ),
-                ),
-                const SizedBox(height: 18),
-                _SearchBar(onTap: _openSearch),
-                const SizedBox(height: 22),
-                _HeroCard(settings: settings, onExplore: _openBuses),
-                if (_destinations.isNotEmpty) ...[
-                  const SizedBox(height: 28),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Tujuan populer',
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                  children: [
+                    HomeHeader(
+                      settings: settings,
+                      initial: user?.initial ?? 'M',
+                      firstName: user?.firstName ?? 'Sahabat',
+                      avatarUrl: user?.photoUrl,
+                      onSearch: _openSearch,
+                      onProfileTap: widget.onOpenProfile,
+                    ),
+                    const SizedBox(height: 24),
+                    HomeHeroBanner(
+                      tagline: settings.tagline,
+                      onExplore: _openBuses,
+                    ),
+                    if (_destinations.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      _SectionTitle(
+                        title: 'Tujuan populer',
+                        trailing: '${_destinations.length} tujuan',
                       ),
-                      Text(
-                        '${_destinations.length} tujuan',
-                        style: TextStyle(color: AppColors.muted, fontSize: 11),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 116,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          scrollCacheExtent: const ScrollCacheExtent.pixels(
+                            120,
+                          ),
+                          itemCount: _destinations.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final destination = _destinations[index];
+                            return DestinationGlassCard(
+                              destination: destination,
+                              index: index,
+                              onTap: () => _showDestination(destination),
+                            );
+                          },
+                        ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 96,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _destinations.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (context, index) {
-                        final destination = _destinations[index];
-                        return _DestinationCard(
-                          destination: destination,
-                          index: index,
-                          onTap: () => _showDestination(destination),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 28),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'PO Bus pilihan',
-                        style: TextStyle(
-                          color: AppColors.text,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                    const SizedBox(height: 28),
+                    _SectionTitle(
+                      title: 'PO Bus pilihan',
+                      action: TextButton(
+                        onPressed: _openBuses,
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.primary,
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
+                        child: const Text('Lihat semua'),
                       ),
                     ),
-                    TextButton(
-                      onPressed: _openBuses,
-                      style: TextButton.styleFrom(
-                        foregroundColor: accent,
-                        minimumSize: const Size(0, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text('Lihat semua'),
-                    ),
+                    const SizedBox(height: 12),
+                    _buildBusSection(scheme),
                   ],
                 ),
-                const SizedBox(height: 12),
-                _buildBusSection(),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildBusSection() {
+  Widget _buildBusSection(ColorScheme scheme) {
     if (_loadingBuses && _buses.isEmpty) {
       return SizedBox(
-        height: 260,
+        height: 304,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(120),
           itemCount: 2,
-          separatorBuilder: (_, __) => const SizedBox(width: 12),
-          itemBuilder: (_, __) => Container(
-            width: 250,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, _) => Container(
+            width: 268,
             decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.border),
+              color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
             ),
           ),
         ),
@@ -341,20 +357,18 @@ class _HomePageState extends State<HomePage> {
     }
 
     return SizedBox(
-      height: 274,
+      height: 304,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(120),
         itemCount: _buses.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final bus = _buses[index];
-          return SizedBox(
-            width: 252,
-            child: BusCard(
-              bus: bus,
-              photoHeight: 128,
-              onTap: () => _openDetail(bus),
-            ),
+          return GlassBusCard(
+            bus: bus,
+            width: 268,
+            onTap: () => _openDetail(bus),
           );
         },
       ),
@@ -362,309 +376,36 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.settings,
-    required this.initial,
-    this.onProfileTap,
-  });
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.trailing, this.action});
 
-  final AppSettings settings;
-  final String initial;
-  final VoidCallback? onProfileTap;
+  final String title;
+  final String? trailing;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Row(
       children: [
-        const BrandMark(size: 38),
-        const SizedBox(width: 10),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                settings.companyName,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              Text(
-                'PO Bus pariwisata terpercaya',
-                style: TextStyle(color: AppColors.muted, fontSize: 10.5),
-              ),
-            ],
-          ),
-        ),
-        GestureDetector(
-          onTap: onProfileTap,
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Center(
-              child: Text(
-                initial,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+          child: Text(
+            title,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+          ),
+        if (action != null) action!,
       ],
-    );
-  }
-}
-
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: LiquidGlass(
-        borderRadius: 18,
-        blur: 18,
-        opacity: 0.09,
-        shadow: false,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        child: Row(
-          children: [
-            Icon(Icons.search_rounded, size: 20, color: AppColors.muted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Cari PO Bus',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
-              ),
-            ),
-            Icon(
-              Icons.tune_rounded,
-              size: 18,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.settings, required this.onExplore});
-
-  final AppSettings settings;
-  final VoidCallback onExplore;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-
-    return Container(
-      height: 186,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: accent.withOpacity(0.25)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(AppColors.card, accent, 0.42) ?? AppColors.card,
-            Color.lerp(AppColors.surface, accent, 0.14) ?? AppColors.surface,
-          ],
-        ),
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withOpacity(0.12),
-            Colors.transparent,
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.42, 1.0],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -30,
-            bottom: -40,
-            child: Icon(
-              Icons.directions_bus_filled_rounded,
-              size: 190,
-              color: Colors.white.withOpacity(0.07),
-            ),
-          ),
-          Positioned(
-            right: 18,
-            top: -50,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withOpacity(0.18),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.16)),
-                  ),
-                  child: const Text(
-                    'PERJALANAN TANPA RIBET',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: 210,
-                  child: Text(
-                    settings.tagline,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      height: 1.25,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                SizedBox(
-                  height: 40,
-                  child: FilledButton(
-                    onPressed: onExplore,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Jelajahi PO Bus'),
-                        SizedBox(width: 6),
-                        Icon(Icons.arrow_forward_rounded, size: 15),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DestinationCard extends StatelessWidget {
-  const _DestinationCard({
-    required this.destination,
-    required this.index,
-    required this.onTap,
-  });
-
-  final Destination destination;
-  final int index;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final tones = [
-      accent,
-      const Color(0xFF0EA5E9),
-      const Color(0xFFF97316),
-      const Color(0xFF10B981),
-      const Color(0xFFEC4899),
-      const Color(0xFFEAB308),
-    ];
-    final tone = tones[index % tones.length];
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 118,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.lerp(AppColors.card, tone, 0.28) ?? AppColors.card,
-              AppColors.card,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: tone.withOpacity(0.3)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.place_rounded, size: 20, color: tone),
-            const Spacer(),
-            Text(
-              destination.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              destination.additionalPriceLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.muted, fontSize: 9.5),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -677,29 +418,35 @@ class _InlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: AppColors.muted),
+          Icon(Icons.info_outline_rounded, color: scheme.onSurfaceVariant),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
               style: TextStyle(
-                color: AppColors.muted,
+                color: scheme.onSurfaceVariant,
                 fontSize: 12.5,
                 height: 1.45,
               ),
             ),
           ),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('Coba')),
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(foregroundColor: scheme.primary),
+              child: const Text('Coba'),
+            ),
         ],
       ),
     );

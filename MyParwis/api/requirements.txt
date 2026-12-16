@@ -7,4 +7,9 @@ strawberry-graphql>=0.235
 python-multipart>=0.0.9
 httpx>=0.27
 bcrypt>=4.1
+# Pertemuan 10: autentikasi JWT + hash password Argon2.
+PyJWT>=2.8
+pwdlib[argon2]>=0.2
+# Pertemuan 9: migrasi skema database.
+alembic>=1.13
 pytest>=8

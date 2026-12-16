@@ -5,6 +5,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
 import '../../shared/widgets/brand_mark.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -87,16 +88,11 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final settings = context.watch<AppState>().settings;
 
     return Scaffold(
       backgroundColor: AppColors.black,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Kembali',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-      ),
+      appBar: AppBar(leading: const Center(child: GlassBackButton())),
       body: AuroraBackground(
         accent: accent,
         child: SafeArea(
@@ -119,10 +115,12 @@ class _RegisterPageState extends State<RegisterPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const BrandMark(
+                          BrandMark(
                             size: 48,
                             showWordmark: true,
                             wordmarkSize: 22,
+                            logoUrl: settings.logoUrl,
+                            wordmark: settings.companyName,
                           ),
                           const SizedBox(height: 28),
                           Text(

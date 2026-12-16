@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart'
+    show LiquidGlassCapture;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -8,6 +10,7 @@ import '../../core/theme/glassmorphism.dart';
 import '../../models/bus.dart';
 import '../../shared/widgets/bus_logo_view.dart';
 import '../../shared/widgets/bus_photo_view.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 import '../bookings/booking_form_page.dart';
 
@@ -67,17 +70,9 @@ class _BusDetailPageState extends State<BusDetailPage> {
                 expandedHeight: 280,
                 backgroundColor: AppColors.black,
                 surfaceTintColor: Colors.transparent,
-                leading: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Material(
-                    color: Colors.black.withOpacity(0.45),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      tooltip: 'Kembali',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                  ),
+                leading: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: GlassBackButton(size: 40),
                 ),
                 title: Text(
                   bus.name,
@@ -125,8 +120,8 @@ class _BusDetailPageState extends State<BusDetailPage> {
                           BusLogoView(
                             name: bus.name,
                             url: bus.logoUrl,
-                            size: 46,
-                            radius: 13,
+                            size: 64,
+                            radius: 18,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -272,7 +267,7 @@ class _BusDetailPageState extends State<BusDetailPage> {
                               .map(
                                 (facility) => LiquidGlass(
                                   borderRadius: 12,
-                                  blur: 12,
+                                  blur: 10,
                                   opacity: 0.06,
                                   shadow: false,
                                   padding: const EdgeInsets.symmetric(
@@ -406,63 +401,65 @@ class _BusDetailPageState extends State<BusDetailPage> {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: LiquidGlass(
-          borderRadius: 24,
-          blur: 26,
-          opacity: 0.10,
-          glowColor: accent,
-          glowOpacity: 0.18,
-          padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total per hari',
-                      style: TextStyle(color: AppColors.muted, fontSize: 11),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      bus.priceLabel,
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: LiquidGlassCapture(
+          child: LiquidGlass(
+            borderRadius: 26,
+            blur: 8,
+            opacity: 0.26,
+            glowColor: accent,
+            glowOpacity: 0.08,
+            padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total per hari',
+                        style: TextStyle(color: AppColors.muted, fontSize: 11),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: 50,
-                child: FilledButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => BookingFormPage(bus: bus),
+                      const SizedBox(height: 2),
+                      Text(
+                        bus.priceLabel,
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  icon: const Icon(Icons.calendar_month_outlined, size: 18),
-                  label: const Text(
-                    'Pesan PO Bus',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                SizedBox(
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => BookingFormPage(bus: bus),
+                        ),
+                      );
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                    label: const Text(
+                      'Pesan PO Bus',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
 import '../../models/admin.dart';
 import '../../shared/widgets/appearance_sheet.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 import 'widgets/admin_widgets.dart';
 
@@ -174,6 +175,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
       backgroundColor: AppColors.black,
       appBar: AppBar(
         titleSpacing: 8,
+        leading: const Center(child: GlassBackButton()),
         title: const Text(
           'Pengaturan Aplikasi',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),

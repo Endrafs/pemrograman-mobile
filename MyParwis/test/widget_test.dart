@@ -111,12 +111,17 @@ void main() {
     final state = AppState()..isBootstrapping = false;
 
     await tester.pumpWidget(MyParwisApp(initialState: state));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.text('Selamat datang kembali'), findsOneWidget);
+    expect(find.byKey(const Key('login_google')), findsOneWidget);
+    expect(find.text('Masuk dengan Google'), findsOneWidget);
+    // Pintasan akun demo sudah dihapus dari layar login.
+    expect(find.text('Akun demo'), findsNothing);
+    expect(find.text('rian@myparwis.test • password'), findsNothing);
 
     await tester.tap(find.byKey(const Key('login_submit')));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.text('Email wajib diisi.'), findsOneWidget);
     expect(find.text('Password wajib diisi.'), findsOneWidget);
@@ -137,10 +142,10 @@ void main() {
     final state = AppState()..isBootstrapping = false;
 
     await tester.pumpWidget(MyParwisApp(initialState: state));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     await tester.tap(find.byKey(const Key('login_server_settings')));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.text('Alamat server'), findsOneWidget);
 
@@ -149,7 +154,7 @@ void main() {
       'bukan url',
     );
     await tester.tap(find.byKey(const Key('server_url_save')));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.text('Contoh: http://192.168.0.9:8000/api'), findsOneWidget);
   });
@@ -179,13 +184,13 @@ void main() {
       ..isBootstrapping = false;
 
     await tester.pumpWidget(MyParwisApp(initialState: state));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     final button = find.byKey(const Key('login_check_connection'));
     await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
     await tester.tap(button);
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.textContaining('Server MyParwis terhubung'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -235,10 +240,22 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Advance a bounded number of frames instead of `pumpAndSettle`.
+///
+/// Aurora pages now contain a continuously animating firefly layer, so
+/// `pumpAndSettle` would wait forever for frames to stop. A short fixed
+/// sequence still lets route transitions, snack bars and async responses
+/// finish before the assertions run.
+Future<void> _pumpUi(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 class _HangingSettingsService extends SettingsService {

@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/booking.dart';
+import '../../shared/widgets/glass_back_button.dart';
 
 /// Apakah URL navigasi adalah halaman `finish` yang dipanggil Midtrans
 /// setelah pembayaran selesai. Halaman ini tidak perlu dimuat: aplikasi
@@ -235,6 +236,7 @@ class _MidtransSnapPageState extends State<MidtransSnapPage> {
       child: Scaffold(
         backgroundColor: AppColors.black,
         appBar: AppBar(
+          leading: const Center(child: GlassBackButton()),
           title: Text('Midtrans • ${widget.paymentLabel}'),
           actions: [
             IconButton(

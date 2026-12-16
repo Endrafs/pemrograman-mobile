@@ -83,6 +83,7 @@ def user_dict(user: User) -> dict[str, Any]:
         "email": user.email,
         "phone": user.phone,
         "role": user.role,
+        "is_active": bool(user.is_active),
         "avatar_url": storage_url(user.avatar_path),
         "created_at": iso(user.created_at),
     }

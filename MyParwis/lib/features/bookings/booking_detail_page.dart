@@ -11,9 +11,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/glassmorphism.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/booking.dart';
+import '../../shared/widgets/glass_back_button.dart';
 import '../../state/app_state.dart';
 import 'midtrans_simulation_page.dart';
 import 'midtrans_snap_page.dart';
+import 'invoice_page.dart';
 import 'widgets/booking_status_badge.dart';
 
 class BookingDetailPage extends StatefulWidget {
@@ -390,6 +392,22 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
     }
   }
 
+  /// Membuka pratinjau invoice untuk pembayaran yang sudah disetujui.
+  Future<void> _openInvoice(BookingPayment payment) async {
+    final booking = _booking;
+    if (booking == null) {
+      return;
+    }
+
+    final settings = context.read<AppState>().settings;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            InvoicePage(settings: settings, booking: booking, payment: payment),
+      ),
+    );
+  }
+
   void _showProof(String url) {
     showDialog<void>(
       context: context,
@@ -422,6 +440,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
       backgroundColor: AppColors.black,
       appBar: AppBar(
         titleSpacing: 8,
+        leading: const Center(child: GlassBackButton()),
         title: const Text(
           'Detail Pesanan',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -528,6 +547,20 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                 text: 'Pembayaran lunas. Terima kasih!',
               ),
             ),
+          if (booking.approvedPayments.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            _SectionCard(
+              title: 'Invoice',
+              children: booking.approvedPayments
+                  .map(
+                    (payment) => _InvoiceRow(
+                      payment: payment,
+                      onOpen: () => _openInvoice(payment),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
           if (booking.nextPaymentType != null) ...[
             const SizedBox(height: 18),
             _PaymentInstructionsCard(
@@ -969,6 +1002,80 @@ class _InstructionRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _InvoiceRow extends StatelessWidget {
+  const _InvoiceRow({required this.payment, required this.onOpen});
+
+  final BookingPayment payment;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final isSettlement = payment.isSettlement;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accent.withOpacity(0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isSettlement
+                  ? Icons.task_alt_rounded
+                  : Icons.receipt_long_rounded,
+              size: 20,
+              color: accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isSettlement ? 'Invoice Pelunasan' : 'Invoice DP',
+                  style: TextStyle(
+                    color: AppColors.text,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${payment.amountLabel} • ${payment.statusLabel}',
+                  style: TextStyle(color: AppColors.muted, fontSize: 10.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: onOpen,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: accent,
+              side: BorderSide(color: accent.withOpacity(0.5)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            icon: const Icon(Icons.print_rounded, size: 16),
+            label: const Text(
+              'Cetak',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

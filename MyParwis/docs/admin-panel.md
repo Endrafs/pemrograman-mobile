@@ -104,7 +104,7 @@ Semua endpoint berada di bawah `auth:sanctum` dan middleware `EnsureUserIsAdmin`
 ## Verifikasi
 
 - `backend`: `php artisan test` — **45 test lulus / 243 assertion** (termasuk otorisasi, dasbor, pesanan, pembayaran, PO Bus, logo, video, dan pengaturan).
-- `api`: `pytest` — **15 test lulus** (REST, GraphQL, pembayaran, unggah logo/video, dan URL media yang mengikuti host permintaan).
+- `api`: `pytest` — **21 test lulus** (REST, GraphQL, dokumentasi OpenAPI/GraphiQL, pembayaran, unggah logo/video, dan URL media yang mengikuti host permintaan).
 - `flutter analyze` — **0 error / 0 warning** (hanya info deprecation lama).
 - `flutter test` — **24 test lulus**, termasuk test anti-overflow kartu statistik pada
   lebar 430 px.

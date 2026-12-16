@@ -4,6 +4,13 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Flutter builds a fat APK by default (three ABIs, ~98 MB). Release APKs are
+// arm64-only so the download stays small; debug builds keep every ABI for
+// emulators and older devices.
+def isReleaseApkBuild = gradle.startParameter.taskNames.any { task ->
+    task == "assembleRelease" || task.endsWith(":assembleRelease")
+}
+
 android {
     namespace = "com.example.prototype"
     compileSdk = flutter.compileSdkVersion
@@ -22,6 +29,38 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        if (isReleaseApkBuild) {
+            ndk {
+                abiFilters.clear()
+                abiFilters.add("arm64-v8a")
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // FVP/FFmpeg only powers the Linux desktop build (see main.dart).
+            // Android uses the official `video_player` implementation, so its
+            // native libraries are dead weight: ~14 MB of FFmpeg, MDK, ASS and
+            // the FVP C++ runtime. The Android plugin class catches the missing
+            // libraries on registration and is never called on Android.
+            excludes += [
+                "**/libfvp.so",
+                "**/libmdk.so",
+                "**/libffmpeg.so",
+                "**/libass.so",
+                "**/libdav1d.so",
+                "**/libc++_shared.so",
+            ]
+        }
+    }
+
+    lint {
+        // Android Lint crashes on some plugin JavaDocs with the current AGP
+        // toolchain. Skipping it for release builds keeps packaging reliable;
+        // `flutter analyze` still checks the Dart side.
+        checkReleaseBuilds = false
     }
 
     buildTypes {
@@ -29,6 +68,16 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.debug
+
+            // R8 removes unused Kotlin/Java code and the resource shrinker drops
+            // unused Android resources. The UI is untouched; this only makes
+            // the APK smaller and slightly faster to install/launch.
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

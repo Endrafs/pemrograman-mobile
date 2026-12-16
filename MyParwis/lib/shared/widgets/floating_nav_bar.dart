@@ -1,10 +1,8 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
-import 'package:myparwis/core/theme/app_colors.dart';
-import 'package:myparwis/core/theme/glassmorphism.dart';
+import 'package:myparwis/core/theme/liquid_glass_theme.dart';
 
 class FloatingNavItem {
   const FloatingNavItem({
@@ -18,12 +16,14 @@ class FloatingNavItem {
   final String label;
 }
 
-/// A floating, liquid-glass navigation bar inspired by iOS 26.
+/// A floating bottom navigation bar made of real liquid glass.
 ///
-/// The active indicator is a translucent glass "lens" instead of a solid
-/// coloured pill. While switching tabs the lens stretches like a drop of
-/// liquid: the leading edge travels first and the trailing edge follows, so
-/// the capsule grows and shrinks on its way to the next item.
+/// The bar and the active indicator share one [LiquidGlassLayer] inside a
+/// small [LiquidGlassCapture], so the whole bar costs one backdrop copy. The
+/// indicator sits in a [LiquidGlassBlendGroup] and stretches/squashes while it
+/// travels, which gives it the melt-and-flow behaviour of a liquid drop. When
+/// Flutter GPU is not available the renderer falls back to `FakeGlass`
+/// automatically.
 class FloatingNavBar extends StatefulWidget {
   const FloatingNavBar({
     super.key,
@@ -44,8 +44,8 @@ class FloatingNavBar extends StatefulWidget {
 
 class _FloatingNavBarState extends State<FloatingNavBar>
     with SingleTickerProviderStateMixin {
-  static const double _inset = 5;
-  static const double _barHeight = 64;
+  static const double _inset = 6;
+  static const double _barHeight = 66;
 
   late final AnimationController _lensController;
   int? _pressedIndex;
@@ -59,7 +59,7 @@ class _FloatingNavBarState extends State<FloatingNavBar>
     _toIndex = widget.selectedIndex;
     _lensController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 360),
       value: 1,
     );
   }
@@ -93,8 +93,18 @@ class _FloatingNavBarState extends State<FloatingNavBar>
 
   @override
   Widget build(BuildContext context) {
-    final accent = widget.accent ?? Theme.of(context).colorScheme.primary;
-    final activeColor = AppColors.isDark ? Colors.white : AppColors.violet;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = widget.accent ?? scheme.primary;
+    final barAppearance = AppGlassTheme.appearance(
+      context,
+      tint: scheme.surface,
+      opacity: 0.30,
+    );
+    final lensAppearance = AppGlassTheme.appearance(
+      context,
+      tint: accent,
+      opacity: 0.26,
+    );
 
     return SafeArea(
       top: false,
@@ -103,90 +113,139 @@ class _FloatingNavBarState extends State<FloatingNavBar>
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: const BoxConstraints(maxWidth: 560),
           child: SizedBox(
             width: double.infinity,
-            child: LiquidGlass(
-              borderRadius: 32,
-              blur: 30,
-              opacity: 0.06,
-              tint: AppColors.glass,
-              glowColor: accent,
-              glowOpacity: 0.24,
-              padding: const EdgeInsets.all(8),
-              child: SizedBox(
-                height: _barHeight,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final itemWidth =
-                        constraints.maxWidth / widget.items.length;
+            // Capture kecil: hanya area bar yang dibaca ulang, bukan seluruh
+            // layar. Ini membuat bar tetap ringan saat konten di belakangnya
+            // bergerak/scroll.
+            child: LiquidGlassCapture(
+              child: LiquidGlassLayer(
+                settings: AppGlassTheme.settings(
+                  context,
+                  tintAmount: 0.34,
+                  // Bar tetap jernih. Ketebalan tepi (depth) dan sebaran
+                  // refraksi (splay) membuatnya terlihat seperti potongan
+                  // kaca, bukan panel buram.
+                  frost: 0,
+                  depth: 12,
+                  splay: 28,
+                  bevelShadowStrength: 0.02,
+                ),
+                defaultAppearance: barAppearance,
+                child: LiquidGlassBlendGroup(
+                  // Indikator melebur ke bar saat bergerak, seperti setetes
+                  // cairan yang menyatu dengan permukaan kaca.
+                  blend: 12,
+                  child: SizedBox(
+                    height: _barHeight + 12,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemWidth =
+                            constraints.maxWidth / widget.items.length;
 
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _lensController,
-                          builder: (context, _) {
-                            final left = _fromIndex * itemWidth + _inset;
-                            final right = (_fromIndex + 1) * itemWidth - _inset;
-                            final targetLeft = _toIndex * itemWidth + _inset;
-                            final targetRight =
-                                (_toIndex + 1) * itemWidth - _inset;
-
-                            final t = _lensController.value;
-                            // The leading edge moves faster than the trailing
-                            // edge, which stretches the lens while it travels.
-                            final lead = Curves.easeOutCubic.transform(t);
-                            final trail = Curves.easeInOutCubic.transform(t);
-                            final movingRight = _toIndex >= _fromIndex;
-
-                            final double lensLeft;
-                            final double lensRight;
-                            if (movingRight) {
-                              lensLeft = _lerp(left, targetLeft, trail);
-                              lensRight = _lerp(right, targetRight, lead);
-                            } else {
-                              lensLeft = _lerp(left, targetLeft, lead);
-                              lensRight = _lerp(right, targetRight, trail);
-                            }
-
-                            final lensWidth = (lensRight - lensLeft).clamp(
-                              0.0,
-                              itemWidth * 2,
-                            );
-
-                            return Positioned(
-                              left: lensLeft,
-                              top: _inset,
-                              bottom: _inset,
-                              width: lensWidth,
-                              child: IgnorePointer(
-                                child: _GlassLens(accent: accent),
-                              ),
-                            );
-                          },
-                        ),
-                        Row(
+                        return Stack(
+                          clipBehavior: Clip.none,
                           children: [
-                            for (var i = 0; i < widget.items.length; i++)
-                              Expanded(
-                                child: _NavButton(
-                                  item: widget.items[i],
-                                  selected: i == widget.selectedIndex,
-                                  pressed: _pressedIndex == i,
-                                  activeColor: activeColor,
-                                  onTapDown: () =>
-                                      setState(() => _pressedIndex = i),
-                                  onTapCancel: () =>
-                                      setState(() => _pressedIndex = null),
-                                  onTap: () => _handleTap(i),
+                            Positioned.fill(
+                              child: LiquidGlass.grouped(
+                                shape: const LiquidRoundedSuperellipse(
+                                  borderRadius: 34,
                                 ),
+                                appearance: barAppearance,
+                                shadows: AppGlassTheme.shadows(
+                                  context,
+                                  opacity: 0.12,
+                                  blur: 12,
+                                  offset: const Offset(0, 6),
+                                ),
+                                child: const SizedBox.expand(),
                               ),
+                            ),
+                            AnimatedBuilder(
+                              animation: _lensController,
+                              builder: (context, _) {
+                                final left = _fromIndex * itemWidth + _inset;
+                                final right =
+                                    (_fromIndex + 1) * itemWidth - _inset;
+                                final targetLeft =
+                                    _toIndex * itemWidth + _inset;
+                                final targetRight =
+                                    (_toIndex + 1) * itemWidth - _inset;
+
+                                final t = _lensController.value;
+                                // The leading edge moves faster than the
+                                // trailing edge, which stretches the lens while
+                                // it travels.
+                                final lead = Curves.easeOutCubic.transform(t);
+                                final trail = Curves.easeInOutCubic.transform(
+                                  t,
+                                );
+                                final movingRight = _toIndex >= _fromIndex;
+
+                                final double lensLeft;
+                                final double lensRight;
+                                if (movingRight) {
+                                  lensLeft = _lerp(left, targetLeft, trail);
+                                  lensRight = _lerp(right, targetRight, lead);
+                                } else {
+                                  lensLeft = _lerp(left, targetLeft, lead);
+                                  lensRight = _lerp(right, targetRight, trail);
+                                }
+
+                                final lensWidth = (lensRight - lensLeft).clamp(
+                                  0.0,
+                                  itemWidth * 2,
+                                );
+
+                                // 0 di kedua ujung, 1 di tengah perjalanan.
+                                // Indikator memanjang horizontal sekaligus
+                                // menyempit vertikal, seperti tetesan cair.
+                                final travel = 4 * t * (1 - t);
+                                final squash = 3.5 * travel;
+
+                                return Positioned(
+                                  left: lensLeft,
+                                  top: _inset + squash,
+                                  bottom: _inset + squash,
+                                  width: lensWidth,
+                                  child: IgnorePointer(
+                                    child: LiquidGlass.grouped(
+                                      shape: const LiquidOval(),
+                                      appearance: lensAppearance,
+                                      child: const SizedBox.expand(),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            Positioned.fill(
+                              child: Row(
+                                children: [
+                                  for (var i = 0; i < widget.items.length; i++)
+                                    Expanded(
+                                      child: _NavButton(
+                                        item: widget.items[i],
+                                        selected: i == widget.selectedIndex,
+                                        pressed: _pressedIndex == i,
+                                        activeColor: scheme.onSurface,
+                                        inactiveColor: scheme.onSurfaceVariant,
+                                        onTapDown: () =>
+                                            setState(() => _pressedIndex = i),
+                                        onTapCancel: () => setState(
+                                          () => _pressedIndex = null,
+                                        ),
+                                        onTap: () => _handleTap(i),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ],
-                        ),
-                      ],
-                    );
-                  },
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -199,79 +258,13 @@ class _FloatingNavBarState extends State<FloatingNavBar>
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
 }
 
-/// The moving liquid-glass lens behind the selected item.
-class _GlassLens extends StatelessWidget {
-  const _GlassLens({required this.accent});
-
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(999);
-    final topTint = AppColors.isDark
-        ? Colors.white.withOpacity(0.16)
-        : Colors.white.withOpacity(0.62);
-    final bottomTint = AppColors.isDark
-        ? Colors.white.withOpacity(0.03)
-        : Colors.white.withOpacity(0.18);
-    final borderColor = AppColors.isDark
-        ? Colors.white.withOpacity(0.34)
-        : Colors.white.withOpacity(0.85);
-
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [topTint, bottomTint],
-            ),
-            border: Border.all(color: borderColor, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withOpacity(AppColors.isDark ? 0.30 : 0.20),
-                blurRadius: 20,
-                spreadRadius: 0.5,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: FractionallySizedBox(
-              widthFactor: 0.56,
-              child: Container(
-                height: 1.2,
-                margin: const EdgeInsets.only(top: 5),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.white.withOpacity(0),
-                      Colors.white.withOpacity(AppColors.isDark ? 0.55 : 0.9),
-                      Colors.white.withOpacity(0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.item,
     required this.selected,
     required this.pressed,
     required this.activeColor,
+    required this.inactiveColor,
     required this.onTapDown,
     required this.onTapCancel,
     required this.onTap,
@@ -281,13 +274,15 @@ class _NavButton extends StatelessWidget {
   final bool selected;
   final bool pressed;
   final Color activeColor;
+  final Color inactiveColor;
   final VoidCallback onTapDown;
   final VoidCallback onTapCancel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? activeColor : AppColors.muted;
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? activeColor : inactiveColor;
 
     return Semantics(
       button: true,
@@ -299,7 +294,7 @@ class _NavButton extends StatelessWidget {
         onTapCancel: onTapCancel,
         onTap: onTap,
         child: AnimatedScale(
-          scale: pressed ? 0.82 : 1,
+          scale: pressed ? 0.84 : 1,
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOutCubic,
           child: AnimatedContainer(
@@ -308,8 +303,8 @@ class _NavButton extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
             decoration: BoxDecoration(
               color: pressed && !selected
-                  ? Colors.white.withOpacity(0.06)
-                  : Colors.transparent,
+                  ? scheme.onSurface.withValues(alpha: 0.06)
+                  : scheme.surface.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(22),
             ),
             child: Center(
@@ -331,9 +326,7 @@ class _NavButton extends StatelessWidget {
                       shadows: selected
                           ? [
                               Shadow(
-                                color: Colors.white.withOpacity(
-                                  AppColors.isDark ? 0.35 : 0.0,
-                                ),
+                                color: activeColor.withValues(alpha: 0.35),
                                 blurRadius: 8,
                               ),
                             ]

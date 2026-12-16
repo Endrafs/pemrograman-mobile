@@ -1,10 +1,11 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart' as lg;
 
 import 'app_colors.dart';
+import 'liquid_glass_theme.dart';
+import '../../shared/widgets/firefly_layer.dart';
 
-/// Custom clipper for liquid glass effect bottom corners.
+/// Custom clipper kept for backwards compatibility with older call sites.
 class LiquidGlassClipper extends CustomClipper<Path> {
   const LiquidGlassClipper({
     this.topLeft = 20,
@@ -71,7 +72,7 @@ class LiquidGlassClipper extends CustomClipper<Path> {
 /// A soft ambient background made of blurred accent orbs.
 ///
 /// The orbs give the translucent glass surfaces something to refract so the
-/// liquid glass effect is visible instead of blending into pure black.
+/// liquid glass effect is visible instead of blending into a flat surface.
 class AuroraBackground extends StatelessWidget {
   const AuroraBackground({
     super.key,
@@ -89,32 +90,67 @@ class AuroraBackground extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: AppColors.black),
-        Positioned(
-          top: -170,
-          right: -130,
-          child: _AuroraOrb(
-            size: 390,
-            color: accent.withOpacity(0.30 * intensity),
+        // Latar statis diisolasi dalam RepaintBoundary sendiri. Orb gradien
+        // tidak ikut digambar ulang saat kunang-kunang berdenyut atau saat
+        // kaca membaca ulang backdrop.
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: AppColors.black),
+                Positioned(
+                  top: -170,
+                  right: -130,
+                  child: _AuroraOrb(
+                    size: 390,
+                    color: accent.withValues(alpha: 0.30 * intensity),
+                  ),
+                ),
+                Positioned(
+                  top: 250,
+                  left: -170,
+                  child: _AuroraOrb(
+                    size: 340,
+                    color: AppColors.ambientBlue.withValues(
+                      alpha: 0.12 * intensity,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -150,
+                  right: -90,
+                  child: _AuroraOrb(
+                    size: 380,
+                    color: accent.withValues(alpha: 0.16 * intensity),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        Positioned(
-          top: 250,
-          left: -170,
-          child: _AuroraOrb(
-            size: 340,
-            color: AppColors.ambientBlue.withOpacity(0.12 * intensity),
+        // Kunang-kunang yang sama seperti beranda, tersedia di semua halaman
+        // yang memakai AuroraBackground agar latar terasa hidup.
+        const Positioned.fill(child: FireflyLayer()),
+        // Satu layer kaca untuk seluruh isi halaman. Semua `LiquidGlass`
+        // otomatis bergabung ke sampel backdrop ini, sehingga halaman dengan
+        // banyak panel (pesanan, profil, status) tidak membuat satu salinan
+        // layar penuh per panel. Layer berada di luar konten yang bisa
+        // di-scroll agar sampelnya tetap stabil saat daftar bergerak.
+        lg.LiquidGlassLayer(
+          settings: AppGlassTheme.settings(
+            context,
+            tintAmount: 0.18,
+            // Jernih, tetapi dengan tepi 3D (depth) dan refraksi yang
+            // menyebar (splay) agar semua panel terasa seperti kaca.
+            frost: 0,
+            depth: 10,
+            splay: 24,
+            bevelShadowStrength: 0.02,
           ),
+          defaultAppearance: AppGlassTheme.appearance(context, opacity: 0.09),
+          child: child,
         ),
-        Positioned(
-          bottom: -150,
-          right: -90,
-          child: _AuroraOrb(
-            size: 380,
-            color: accent.withOpacity(0.16 * intensity),
-          ),
-        ),
-        child,
       ],
     );
   }
@@ -135,7 +171,7 @@ class _AuroraOrb extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(
-            colors: [color, color.withOpacity(0)],
+            colors: [color, color.withValues(alpha: 0)],
             stops: const [0.0, 1.0],
           ),
         ),
@@ -144,8 +180,13 @@ class _AuroraOrb extends StatelessWidget {
   }
 }
 
-/// Liquid glass surface with a real backdrop blur, gradient hairline border,
-/// specular sheen, and optional accent glow.
+/// Liquid glass surface backed by `liquid_glass_renderer`.
+///
+/// The public API is unchanged so every existing call site automatically
+/// becomes real liquid glass. Internally it uses [lg.LiquidGlass.auto]: when a
+/// shared [lg.LiquidGlassLayer] ancestor exists (see [AuroraBackground]) the
+/// shape joins that sample; otherwise it creates its own layer. That keeps
+/// sibling bubbles cheap while still working in isolated widgets and tests.
 class LiquidGlass extends StatelessWidget {
   const LiquidGlass({
     super.key,
@@ -155,7 +196,9 @@ class LiquidGlass extends StatelessWidget {
     this.margin,
     this.padding,
     this.borderRadius = 24,
-    this.blur = 22,
+    this.blur = 6,
+    this.depth = 9,
+    this.splay = 22,
     this.tint,
     this.borderColor,
     this.borderWidth = 1,
@@ -173,7 +216,17 @@ class LiquidGlass extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final EdgeInsetsGeometry? padding;
   final double borderRadius;
+
+  /// Legacy blur hint. It now maps to a very light frost; the visible glass
+  /// character comes from [depth] and [splay].
   final double blur;
+
+  /// Thickness of the refracting bevel in logical pixels.
+  final double depth;
+
+  /// How far the rim pulls the backdrop inward, in logical pixels.
+  final double splay;
+
   final Color? tint;
   final Color? borderColor;
   final double borderWidth;
@@ -187,100 +240,60 @@ class LiquidGlass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tintColor = tint ?? AppColors.glass;
-    final radius = BorderRadius.circular(borderRadius);
-    final innerRadius = BorderRadius.circular(
-      (borderRadius - borderWidth).clamp(0.0, borderRadius),
-    );
-    // Keep every part of the glass equally dark. The previous gradient faded
-    // to transparent at the edges, which produced a bright rim and a dark
-    // "blob" in the middle on real devices (very visible in dark mode).
-    final double baseAlpha = (0.76 + opacity).clamp(0.0, 0.92).toDouble();
 
-    return Container(
-      width: width,
-      height: height,
-      margin: margin,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          if (shadow)
-            BoxShadow(
-              color: AppColors.glassShadow,
-              blurRadius: 28,
-              offset: Offset(0, 14),
-            ),
-          if (glowColor != null)
-            BoxShadow(
-              color: glowColor!.withOpacity(glowOpacity),
-              blurRadius: 32,
-              spreadRadius: 1,
-              offset: const Offset(0, 10),
-            ),
-        ],
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              (borderColor ?? Colors.white).withOpacity(borderOpacity),
-              Colors.white.withOpacity(borderOpacity * 0.16),
-              tintColor.withOpacity(borderOpacity * 0.55),
-            ],
-            stops: const [0.0, 0.42, 1.0],
-          ),
+    // The legacy `opacity` values are small (0.05–0.10). Map them into the
+    // renderer's appearance alpha so panels stay readable over photos while
+    // still looking translucent. The upper bound leaves room for floating
+    // chrome (bottom bars) that needs a little more contrast.
+    final appearanceAlpha = (opacity * 1.6 + 0.06).clamp(0.10, 0.42);
+
+    final shadows = <BoxShadow>[
+      if (shadow)
+        ...AppGlassTheme.shadows(
+          context,
+          opacity: 0.12,
+          blur: borderRadius >= 20 ? 12 : 10,
+          offset: const Offset(0, 6),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(borderWidth),
-          child: ClipRRect(
-            borderRadius: innerRadius,
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-              child: Container(
-                padding: padding,
-                decoration: BoxDecoration(
-                  borderRadius: innerRadius,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color.alphaBlend(
-                        Colors.white.withOpacity(0.05),
-                        tintColor,
-                      ).withOpacity(baseAlpha),
-                      tintColor.withOpacity(baseAlpha),
-                      Color.alphaBlend(
-                        Colors.black.withOpacity(0.16),
-                        tintColor,
-                      ).withOpacity(baseAlpha),
-                    ],
-                    stops: const [0.0, 0.55, 1.0],
-                  ),
-                ),
-                foregroundDecoration: sheen
-                    ? BoxDecoration(
-                        borderRadius: innerRadius,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Colors.white.withOpacity(0.07),
-                            Colors.transparent,
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.38, 1.0],
-                        ),
-                      )
-                    : null,
-                child: child,
-              ),
-            ),
-          ),
+      if (glowColor != null)
+        BoxShadow(
+          color: glowColor!.withValues(alpha: glowOpacity * 0.7),
+          blurRadius: 14,
+          spreadRadius: 0,
+          offset: const Offset(0, 6),
         ),
+    ];
+
+    Widget glass = lg.LiquidGlass.auto(
+      settings: AppGlassTheme.settings(
+        context,
+        tintAmount: 0.22,
+        // Kaca tetap jernih: frost hanya sisa tipis dari hint `blur` lama,
+        // sedangkan karakter kaca datang dari bevel (depth) dan sebaran
+        // refraksi (splay).
+        frost: (blur * 0.05).clamp(0.0, 0.9),
+        depth: depth,
+        splay: splay,
+      ).copyWith(bevelShadowStrength: 0.02),
+      shape: lg.LiquidRoundedSuperellipse(borderRadius: borderRadius),
+      appearance: AppGlassTheme.appearance(
+        context,
+        tint: tintColor,
+        opacity: appearanceAlpha,
       ),
+      shadows: shadows,
+      child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
     );
+
+    if (width != null || height != null) {
+      glass = SizedBox(width: width, height: height, child: glass);
+    }
+
+    if (margin != null) {
+      glass = Padding(padding: margin!, child: glass);
+    }
+
+    return glass;
   }
 }
 
@@ -292,7 +305,7 @@ class GlassmorphismContainer extends StatelessWidget {
     this.width,
     this.height,
     this.depth = 10.0,
-    this.blur = 20.0,
+    this.blur = 12.0,
     this.borderColor,
     this.borderWidth = 1.0,
     this.color,
@@ -322,6 +335,10 @@ class GlassmorphismContainer extends StatelessWidget {
       padding: padding,
       borderRadius: 20,
       blur: blur,
+      // Parameter `depth` lama juga dipakai sebagai ketebalan bevel kaca agar
+      // panel admin ikut mendapat tepi 3D yang sama.
+      depth: depth <= 0 ? 6 : depth.clamp(6.0, 16.0),
+      splay: 24,
       tint: color ?? AppColors.card,
       borderColor: borderColor ?? AppColors.border,
       borderWidth: borderWidth,

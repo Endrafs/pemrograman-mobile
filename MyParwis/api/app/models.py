@@ -34,7 +34,11 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     role: Mapped[str] = mapped_column(String(255), default=ROLE_CUSTOMER)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     avatar_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True
+    )
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     password: Mapped[str] = mapped_column(String(255))
     remember_token: Mapped[str | None] = mapped_column(String(100), nullable=True)
