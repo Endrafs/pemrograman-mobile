@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Business Requirement Document (BRD)</title>
+<style>
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('file:///home/endrafs/perkuliahan/pemrograman_mobile/MyParwis/assets/fonts/PlusJakartaSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('file:///home/endrafs/perkuliahan/pemrograman_mobile/MyParwis/assets/fonts/PlusJakartaSans-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('file:///home/endrafs/perkuliahan/pemrograman_mobile/MyParwis/assets/fonts/PlusJakartaSans-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('file:///home/endrafs/perkuliahan/pemrograman_mobile/MyParwis/assets/fonts/PlusJakartaSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+
+:root {
+  --primary: #7C3AED;
+  --primary-dark: #4C1D95;
+  --primary-soft: #F5F3FF;
+  --ink: #111827;
+  --muted: #4B5563;
+  --line: #E5E7EB;
+  --soft: #F9FAFB;
+}
+
+@page {
+  size: A4;
+  margin: 19mm 16mm 17mm 16mm;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', 'DejaVu Sans', sans-serif;
+  font-size: 9.6pt;
+  line-height: 1.58;
+  color: var(--ink);
+  background: #FFFFFF;
+}
+
+/* ---------- Cover ---------- */
+.cover {
+  page-break-after: always;
+  min-height: 255mm;
+  padding: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.cover-top {
+  border-top: 12px solid var(--primary);
+  padding-top: 18mm;
+}
+.cover-kicker {
+  font-size: 10pt;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--primary);
+  font-weight: 700;
+}
+.cover-title {
+  margin: 10mm 0 6mm 0;
+  font-size: 31pt;
+  line-height: 1.16;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.6px;
+}
+.cover-title span { color: var(--primary); }
+.cover-subtitle {
+  font-size: 14pt;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 150mm;
+  font-weight: 500;
+}
+.cover-meta {
+  margin-top: 18mm;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 9.5pt;
+}
+.cover-meta td {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  vertical-align: top;
+}
+.cover-meta td:first-child {
+  width: 42mm;
+  color: var(--muted);
+  font-weight: 600;
+}
+.cover-meta td:last-child { color: var(--ink); font-weight: 500; }
+.cover-bottom {
+  border-top: 1px solid var(--line);
+  padding-top: 6mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 10mm;
+  color: var(--muted);
+  font-size: 8.5pt;
+}
+.cover-bottom strong { color: var(--ink); }
+.cover-mark {
+  width: 16mm;
+  height: 16mm;
+  border-radius: 5mm;
+  background: var(--primary);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15pt;
+  font-weight: 700;
+  margin-bottom: 6mm;
+}
+
+/* ---------- Table of contents ---------- */
+.toc-page {
+  page-break-after: always;
+}
+.toc-page h1 {
+  border: none;
+  padding: 0;
+  margin: 0 0 8mm 0;
+  font-size: 20pt;
+  color: var(--ink);
+  page-break-before: avoid;
+}
+.toc-page .toc {
+  font-size: 9.5pt;
+}
+.toc ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+.toc ul ul { padding-left: 6mm; }
+.toc li { margin: 2.1mm 0; }
+.toc > ul > li > a {
+  font-weight: 700;
+  color: var(--ink);
+}
+.toc a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.toc a:hover { color: var(--primary); }
+
+/* ---------- Content ---------- */
+.content h1 {
+  page-break-before: always;
+  font-size: 20pt;
+  line-height: 1.25;
+  margin: 0 0 5mm 0;
+  padding-bottom: 2.5mm;
+  border-bottom: 2px solid var(--primary);
+  color: var(--primary-dark);
+  letter-spacing: -0.25px;
+}
+.content h1:first-child { page-break-before: avoid; }
+.content h2 {
+  font-size: 13pt;
+  margin: 8mm 0 2.5mm 0;
+  color: var(--ink);
+  page-break-after: avoid;
+}
+.content h3 {
+  font-size: 10.6pt;
+  margin: 5mm 0 2mm 0;
+  color: var(--primary-dark);
+  page-break-after: avoid;
+}
+.content h4 {
+  font-size: 9.8pt;
+  margin: 4mm 0 1.5mm 0;
+  color: var(--ink);
+  page-break-after: avoid;
+}
+.content p {
+  margin: 0 0 2.6mm 0;
+  text-align: justify;
+}
+.content ul, .content ol {
+  margin: 0 0 3mm 0;
+  padding-left: 6mm;
+}
+.content li { margin: 1.2mm 0; }
+.content strong { font-weight: 700; }
+.content a { color: var(--primary); text-decoration: none; }
+.content blockquote {
+  margin: 4mm 0;
+  padding: 3mm 4mm;
+  background: var(--primary-soft);
+  border-left: 3px solid var(--primary);
+  color: var(--muted);
+}
+.content blockquote p { margin: 0; text-align: left; }
+.content code {
+  font-family: 'DejaVu Sans Mono', monospace;
+  font-size: 8.2pt;
+  background: #F3F4F6;
+  padding: 0.4mm 1.2mm;
+  border-radius: 1mm;
+  color: #4C1D95;
+}
+.content pre {
+  background: #111827;
+  color: #F9FAFB;
+  padding: 4mm;
+  border-radius: 2mm;
+  overflow-x: auto;
+  font-size: 8.2pt;
+  line-height: 1.45;
+  page-break-inside: avoid;
+}
+.content pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+/* ---------- Tables ---------- */
+.content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 3mm 0 5mm 0;
+  font-size: 8.35pt;
+  line-height: 1.42;
+}
+.content th {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+  text-align: left;
+  padding: 2.2mm 2mm;
+  border: 1px solid #DDD6FE;
+}
+.content td {
+  padding: 2mm 2mm;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+.content tr:nth-child(even) td { background: #FCFCFD; }
+.content tr { page-break-inside: avoid; }
+.content table code { font-size: 7.8pt; }
+
+/* ---------- Diagrams ---------- */
+.diagram {
+  margin: 4mm 0 2mm 0;
+  padding: 4mm;
+  border: 1px solid var(--line);
+  border-radius: 2.5mm;
+  background: var(--soft);
+  page-break-inside: avoid;
+}
+.diagram-row {
+  display: flex;
+  align-items: stretch;
+  gap: 2.5mm;
+  margin-bottom: 3mm;
+}
+.diagram-row.secondary { margin-bottom: 0; }
+.node {
+  flex: 1;
+  padding: 3mm 2.5mm;
+  border-radius: 2mm;
+  border: 1px solid #DDD6FE;
+  background: #FFFFFF;
+  text-align: center;
+  font-size: 8.2pt;
+  line-height: 1.45;
+}
+.node strong { display: block; color: var(--primary-dark); font-size: 9pt; margin-bottom: 1mm; }
+.node.client { background: #F5F3FF; }
+.node.api { background: #EDE9FE; }
+.node.db { background: #F3F4F6; }
+.node.admin { background: #FEF3C7; border-color: #FDE68A; }
+.node.external { background: #ECFDF5; border-color: #A7F3D0; }
+.arrow {
+  align-self: center;
+  min-width: 22mm;
+  text-align: center;
+  font-size: 7.2pt;
+  color: var(--muted);
+  line-height: 1.35;
+  font-weight: 600;
+}
+.figure-caption {
+  text-align: center !important;
+  font-size: 8pt;
+  color: var(--muted);
+  margin: 1.5mm 0 5mm 0 !important;
+  font-style: italic;
+}
+.diagram.state {
+  background: #FFFFFF;
+}
+/* Vertical flow diagram (architecture) */
+.diagram.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+}
+.diagram.flow .node {
+  width: 100%;
+}
+.flow-split {
+  display: flex;
+  align-items: flex-start;
+  gap: 6mm;
+}
+.flow-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+}
+.flow-arrow {
+  text-align: center;
+  font-size: 7.6pt;
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.state-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5mm;
+  flex-wrap: wrap;
+}
+.state {
+  padding: 2mm 3mm;
+  border-radius: 2mm;
+  background: var(--primary-soft);
+  border: 1px solid #DDD6FE;
+  font-weight: 700;
+  font-size: 8.2pt;
+  color: var(--primary-dark);
+}
+.state-arrow { color: var(--primary); font-weight: 700; font-size: 11pt; }
+.state-note {
+  margin-top: 3mm;
+  text-align: center;
+  font-size: 8pt;
+  color: var(--muted);
+}
+
+/* ---------- Misc ---------- */
+.pagebreak { page-break-before: always; }
+.small { font-size: 8pt; color: var(--muted); }
+.content hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 6mm 0;
+}
+.content img { max-width: 100%; height: auto; }
+
+/* Avoid orphan headings and split paragraphs where possible */
+.content h1, .content h2, .content h3 { break-after: avoid; }
+.content p, .content li { orphans: 2; widows: 2; }
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-top">
+      <div class="cover-mark">MP</div>
+      <div class="cover-kicker">MyParwis · Dokumen Proyek</div>
+      <h1 class="cover-title">Business Requirement Document (BRD)</h1>
+      <div class="cover-subtitle">Sistem Penyewaan Tiket Bus Pariwisata Berbasis Aplikasi Mobile (MyParwis)</div>
+      <table class="cover-meta"><tr><td>Disusun oleh</td><td>Saelendra Farell Syahbana</td></tr>
+<tr><td>Mata kuliah</td><td>Pemrograman Mobile</td></tr>
+<tr><td>Versi dokumen</td><td>2.0 — Revisi Sinkronisasi Implementasi</td></tr>
+<tr><td>Tanggal</td><td>16 Desember 2026</td></tr>
+<tr><td>Status</td><td>Final revisi untuk peninjauan akademik</td></tr>
+<tr><td>Platform</td><td>Android (utama), Web, Linux Desktop</td></tr></table>
+    </div>
+    <div class="cover-bottom">
+      <div><strong>MyParwis</strong><br>Sistem Penyewaan PO Bus Pariwisata</div>
+      <div style="text-align:right">BRD v2.0 · Revisi 2026</div>
+    </div>
+  </section>
+
+  <section class="toc-page">
+    <h1>Daftar Isi</h1>
+    <div class="toc">
+<ul>
+<li><a href="#catatan-revisi-dokumen">Catatan Revisi Dokumen</a><ul>
+<li><a href="#ringkasan-perubahan-dari-versi-10">Ringkasan Perubahan dari Versi 1.0</a></li>
+</ul>
+</li>
+<li><a href="#1-ringkasan-eksekutif">1. Ringkasan Eksekutif</a></li>
+<li><a href="#2-latar-belakang-dan-justifikasi-bisnis">2. Latar Belakang dan Justifikasi Bisnis</a><ul>
+<li><a href="#21-konteks">2.1 Konteks</a></li>
+<li><a href="#22-problem-statement">2.2 Problem Statement</a></li>
+<li><a href="#23-solusi-yang-diusulkan">2.3 Solusi yang Diusulkan</a></li>
+<li><a href="#24-justifikasi-teknis-dan-bisnis">2.4 Justifikasi Teknis dan Bisnis</a></li>
+<li><a href="#25-prinsip-desain-produk">2.5 Prinsip Desain Produk</a></li>
+</ul>
+</li>
+<li><a href="#3-tujuan-bisnis">3. Tujuan Bisnis</a></li>
+<li><a href="#4-ruang-lingkup">4. Ruang Lingkup</a><ul>
+<li><a href="#41-aplikasi-pelanggan-flutter">4.1 Aplikasi Pelanggan (Flutter)</a></li>
+<li><a href="#42-panel-admin">4.2 Panel Admin</a></li>
+<li><a href="#43-backend-dan-api">4.3 Backend dan API</a></li>
+<li><a href="#44-platform-dan-deployment">4.4 Platform dan Deployment</a></li>
+<li><a href="#45-di-luar-ruang-lingkup">4.5 Di Luar Ruang Lingkup</a></li>
+<li><a href="#46-matriks-status-implementasi">4.6 Matriks Status Implementasi</a></li>
+</ul>
+</li>
+<li><a href="#5-stakeholders-dan-pengguna">5. Stakeholders dan Pengguna</a></li>
+<li><a href="#6-persyaratan-fungsional">6. Persyaratan Fungsional</a><ul>
+<li><a href="#61-autentikasi-dan-manajemen-akun">6.1 Autentikasi dan Manajemen Akun</a></li>
+<li><a href="#62-beranda-dan-katalog-po-bus">6.2 Beranda dan Katalog PO Bus</a></li>
+<li><a href="#63-ketersediaan-dan-reservasi">6.3 Ketersediaan dan Reservasi</a></li>
+<li><a href="#64-pembayaran">6.4 Pembayaran</a></li>
+<li><a href="#65-invoice">6.5 Invoice</a></li>
+<li><a href="#66-riwayat-pesanan-dan-status">6.6 Riwayat Pesanan dan Status</a></li>
+<li><a href="#67-panel-admin-flutter">6.7 Panel Admin Flutter</a></li>
+<li><a href="#68-panel-admin-web-filament">6.8 Panel Admin Web (Filament)</a></li>
+<li><a href="#69-api-dan-integrasi-data">6.9 API dan Integrasi Data</a></li>
+<li><a href="#610-tema-preferensi-dan-status-server">6.10 Tema, Preferensi, dan Status Server</a></li>
+<li><a href="#611-penanganan-kesalahan-dan-kondisi-sistem">6.11 Penanganan Kesalahan dan Kondisi Sistem</a></li>
+</ul>
+</li>
+<li><a href="#7-persyaratan-non-fungsional">7. Persyaratan Non-Fungsional</a><ul>
+<li><a href="#71-keamanan-data">7.1 Keamanan Data</a></li>
+<li><a href="#72-privasi-dan-penggunaan-data">7.2 Privasi dan Penggunaan Data</a></li>
+<li><a href="#73-kinerja">7.3 Kinerja</a></li>
+<li><a href="#74-keandalan">7.4 Keandalan</a></li>
+<li><a href="#75-usability-dan-uiux">7.5 Usability dan UI/UX</a></li>
+<li><a href="#76-kompatibilitas">7.6 Kompatibilitas</a></li>
+<li><a href="#77-pemeliharaan">7.7 Pemeliharaan</a></li>
+<li><a href="#78-integritas-transaksi-dan-status">7.8 Integritas Transaksi dan Status</a></li>
+<li><a href="#79-ketersediaan-dan-deployment">7.9 Ketersediaan dan Deployment</a></li>
+<li><a href="#710-pencadangan-dan-pemulihan">7.10 Pencadangan dan Pemulihan</a></li>
+<li><a href="#711-dokumentasi-dan-kepatuhan-akademik">7.11 Dokumentasi dan Kepatuhan Akademik</a></li>
+</ul>
+</li>
+<li><a href="#8-arsitektur-tingkat-tinggi">8. Arsitektur Tingkat Tinggi</a><ul>
+<li><a href="#81-diagram-arsitektur">8.1 Diagram Arsitektur</a></li>
+<li><a href="#82-aplikasi-mobile-flutter">8.2 Aplikasi Mobile (Flutter)</a></li>
+<li><a href="#83-fastapi">8.3 FastAPI</a></li>
+<li><a href="#84-laravel-dan-filament">8.4 Laravel dan Filament</a></li>
+<li><a href="#85-database">8.5 Database</a></li>
+<li><a href="#86-integrasi-eksternal">8.6 Integrasi Eksternal</a></li>
+<li><a href="#87-topologi-deployment">8.7 Topologi Deployment</a></li>
+<li><a href="#88-alur-autentikasi-dan-otorisasi">8.8 Alur Autentikasi dan Otorisasi</a></li>
+</ul>
+</li>
+<li><a href="#9-model-data">9. Model Data</a><ul>
+<li><a href="#91-tabel-users">9.1 Tabel users</a></li>
+<li><a href="#92-tabel-buses">9.2 Tabel buses</a></li>
+<li><a href="#93-tabel-bus_photos">9.3 Tabel bus_photos</a></li>
+<li><a href="#94-tabel-destinations">9.4 Tabel destinations</a></li>
+<li><a href="#95-tabel-bookings">9.5 Tabel bookings</a></li>
+<li><a href="#96-tabel-payments">9.6 Tabel payments</a></li>
+<li><a href="#97-tabel-booking_status_histories">9.7 Tabel booking_status_histories</a></li>
+<li><a href="#98-tabel-app_settings">9.8 Tabel app_settings</a></li>
+<li><a href="#99-tabel-pendukung">9.9 Tabel Pendukung</a></li>
+<li><a href="#910-relasi-utama">9.10 Relasi Utama</a></li>
+<li><a href="#911-aturan-integritas">9.11 Aturan Integritas</a></li>
+</ul>
+</li>
+<li><a href="#10-alur-proses-bisnis">10. Alur Proses Bisnis</a><ul>
+<li><a href="#101-alur-pelanggan">10.1 Alur Pelanggan</a></li>
+<li><a href="#102-alur-administrator">10.2 Alur Administrator</a></li>
+<li><a href="#103-state-machine-pesanan">10.3 State Machine Pesanan</a></li>
+<li><a href="#104-aturan-pembayaran-dan-pembatalan">10.4 Aturan Pembayaran dan Pembatalan</a></li>
+</ul>
+</li>
+<li><a href="#11-teknologi">11. Teknologi</a></li>
+<li><a href="#12-asumsi">12. Asumsi</a></li>
+<li><a href="#13-risiko-dan-mitigasi">13. Risiko dan Mitigasi</a></li>
+<li><a href="#14-kriteria-penerimaan">14. Kriteria Penerimaan</a><ul>
+<li><a href="#141-aplikasi-pelanggan">14.1 Aplikasi Pelanggan</a></li>
+<li><a href="#142-panel-admin">14.2 Panel Admin</a></li>
+<li><a href="#143-backend-api-dan-database">14.3 Backend, API, dan Database</a></li>
+<li><a href="#144-dokumentasi-dan-deployment">14.4 Dokumentasi dan Deployment</a></li>
+<li><a href="#145-hasil-verifikasi-saat-ini">14.5 Hasil Verifikasi Saat Ini</a></li>
+</ul>
+</li>
+<li><a href="#15-use-case">15. Use Case</a><ul>
+<li><a href="#151-aktor-dan-use-case">15.1 Aktor dan Use Case</a></li>
+<li><a href="#152-catatan-otorisasi">15.2 Catatan Otorisasi</a></li>
+</ul>
+</li>
+<li><a href="#lampiran-a-batasan-penelitian-dan-pengembangan">Lampiran A. Batasan Penelitian dan Pengembangan</a></li>
+<li><a href="#lampiran-b-endpoint-utama">Lampiran B. Endpoint Utama</a></li>
+<li><a href="#lampiran-c-catatan-untuk-revisi-berikutnya">Lampiran C. Catatan untuk Revisi Berikutnya</a></li>
+</ul>
+</div>
+  </section>
+
+  <main class="content">
+    
+<h1 id="catatan-revisi-dokumen">Catatan Revisi Dokumen</h1>
+<p>Dokumen ini merupakan <strong>revisi sinkronisasi</strong> dari <em>Business Requirement Document (BRD) MyParwis versi 1.0</em>. Seluruh pernyataan mengenai arsitektur, ruang lingkup, teknologi, model data, alur bisnis, dan kriteria penerimaan telah disesuaikan dengan implementasi proyek yang berjalan saat ini.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Versi dokumen</td>
+<td><strong>2.0 — Revisi Sinkronisasi Implementasi</strong></td>
+</tr>
+<tr>
+<td>Tanggal revisi</td>
+<td>16 Desember 2026</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Final revisi untuk peninjauan akademik</td>
+</tr>
+<tr>
+<td>Sumber sinkronisasi</td>
+<td>Kode <code>lib/</code>, <code>api/</code>, <code>backend/</code>, <code>README.md</code>, dan <code>docs/</code> pada repositori MyParwis</td>
+</tr>
+<tr>
+<td>Platform utama</td>
+<td>Android (Flutter), dengan dukungan web dan Linux desktop</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ringkasan-perubahan-dari-versi-10">Ringkasan Perubahan dari Versi 1.0</h2>
+<table>
+<thead>
+<tr>
+<th>Aspek</th>
+<th>BRD v1.0 (rencana awal)</th>
+<th>Implementasi saat ini (v2.0)</th>
+<th>Alasan perubahan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend utama</td>
+<td>Laravel headless sebagai satu-satunya API</td>
+<td><strong>FastAPI</strong> sebagai API utama (REST + GraphQL), <strong>Laravel + Filament</strong> sebagai panel admin web dan API cadangan</td>
+<td>Memisahkan API aplikasi dari panel operasional, mempercepat pengembangan REST/GraphQL, dan tetap mempertahankan Filament untuk admin</td>
+</tr>
+<tr>
+<td>Autentikasi</td>
+<td>Token Sanctum</td>
+<td><strong>JWT (HS256) + Argon2id</strong>, tetap menerima token Sanctum lama, plus <strong>Google Sign-In</strong></td>
+<td>Keamanan token modern, kompatibilitas data lama, dan kenyamanan pengguna</td>
+</tr>
+<tr>
+<td>Panel admin</td>
+<td>Tidak ada dashboard web; semua di dalam aplikasi</td>
+<td><strong>Dua panel</strong>: panel admin Flutter in-app dan panel web Filament V3</td>
+<td>Operasional ringan dari HP dan pekerjaan intensif dari browser</td>
+</tr>
+<tr>
+<td>Pembayaran</td>
+<td>Transfer manual saja</td>
+<td><strong>Transfer manual + Midtrans Snap sandbox</strong>, termasuk webhook, sinkronisasi status, dan mode simulasi</td>
+<td>Mendukung pembayaran daring tanpa menghilangkan fallback manual</td>
+</tr>
+<tr>
+<td>Inventaris</td>
+<td>Satu unit bus per data</td>
+<td><strong>PO Bus</strong> dengan kategori Big Bus/Medium Bus, <code>unit_count</code>, banyak foto, logo, video, kontak, dan ketentuan</td>
+<td>Model bisnis penyewaan PO Bus yang sebenarnya</td>
+</tr>
+<tr>
+<td>Perhitungan biaya</td>
+<td>Tarif per hari</td>
+<td>Tarif per hari × durasi + biaya tujuan, <strong>DP persentase</strong>, sisa pelunasan, invoice PDF</td>
+<td>Kebutuhan transaksi dan pertanggungjawaban finansial</td>
+</tr>
+<tr>
+<td>Status pesanan</td>
+<td>Pending, Confirmed, Completed, Cancelled</td>
+<td><strong>Pending → Menunggu Verifikasi → Dikonfirmasi → Berjalan → Selesai</strong>, plus Dibatalkan, dengan riwayat status</td>
+<td>State machine operasional yang lebih lengkap</td>
+</tr>
+<tr>
+<td>Tema</td>
+<td>Pure Black AMOLED dengan aksen merah</td>
+<td><strong>Terang/Gelap/Ikuti sistem</strong> dengan 8 preset aksen; default gelap dan aksen dari admin (<code>#7C3AED</code>)</td>
+<td>Fleksibilitas aksesibilitas dan identitas visual</td>
+</tr>
+<tr>
+<td>Arsitektur Flutter</td>
+<td>Model-View-Presenter (MVP) ketat</td>
+<td><strong>Feature-first + Provider/ChangeNotifier + service layer</strong></td>
+<td>Lebih ringkas untuk ukuran proyek, tetap menjaga separation of concerns</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>Android saja</td>
+<td><strong>Android utama</strong>, proyek juga berjalan di web dan Linux desktop; struktur iOS tersedia</td>
+<td>Fleksibilitas demonstrasi dan pengujian</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Localhost/VPS sederhana</td>
+<td><strong>Docker Compose</strong>, MySQL portable bersama, Adminer, dan skrip pengembangan</td>
+<td>Reproduksibilitas lingkungan dan kemudahan demonstrasi</td>
+</tr>
+<tr>
+<td>Pengujian</td>
+<td>Rencana pengujian manual</td>
+<td><strong>36 test Flutter, 26 test FastAPI, 45 test Laravel (243 assertion)</strong></td>
+<td>Verifikasi otomatis untuk alur inti</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Cara membaca dokumen:</strong> Bagian yang menyebut “saat ini” merujuk pada implementasi per 16 Desember 2026. Rencana pengembangan lanjutan tetap dicantumkan pada Lampiran C agar dokumen tidak kehilangan fungsi sebagai dokumen kebutuhan bisnis.</p>
+</blockquote>
+<h1 id="1-ringkasan-eksekutif">1. Ringkasan Eksekutif</h1>
+<p><em>Business Requirement Document</em> (BRD) ini merumuskan kebutuhan bisnis, ruang lingkup, arsitektur tingkat tinggi, model data, alur proses, dan kriteria penerimaan sistem <strong>MyParwis</strong>. MyParwis adalah platform digital untuk <strong>penyewaan PO Bus pariwisata</strong> yang menghubungkan pelanggan dengan pengelola armada melalui aplikasi mobile, panel admin, dan API terpusat.</p>
+<p>Sistem saat ini mengusung pendekatan <strong>mobile-first dengan backend terpusat</strong>. Aplikasi pelanggan dibangun dengan <strong>Flutter 3.50.2 / Dart 3.14</strong> dan menjadi kanal utama untuk eksplorasi katalog PO Bus, pengecekan ketersediaan, pemesanan, pembayaran, pelacakan status, serta pencetakan invoice. Android menjadi target utama, tetapi proyek Flutter juga dapat dijalankan di web dan Linux desktop untuk kebutuhan demonstrasi dan pengujian.</p>
+<p>Di sisi peladen, terdapat dua komponen yang saling melengkapi dan memakai <strong>satu database MySQL 8.4.5 yang sama</strong>:</p>
+<ol>
+<li><strong>FastAPI (Python 3.12)</strong> sebagai API utama yang menyediakan <strong>REST</strong> (<code>/api</code>) dan <strong>GraphQL</strong> (<code>/graphql</code>), autentikasi JWT, logika reservasi, pembayaran Midtrans, pengelolaan media, serta dokumentasi OpenAPI.</li>
+<li><strong>Laravel 13.45 + Filament V3</strong> sebagai <strong>panel admin web</strong> di <code>/admin</code> untuk pengelolaan PO Bus, pesanan, pembayaran, tujuan, dan pengaturan aplikasi. Laravel juga menyediakan API cadangan (<code>/api</code>) dengan Sanctum agar aplikasi tetap dapat terhubung bila diarahkan ke alamat Laravel.</li>
+</ol>
+<p>Fitur bisnis yang sudah berjalan mencakup katalog <strong>PO Bus Big Bus dan Medium Bus</strong>, ketersediaan berbasis <strong>jumlah unit</strong>, reservasi dengan validasi tanggal, pembayaran <strong>DP dan pelunasan</strong> melalui transfer manual atau <strong>Midtrans Snap sandbox</strong>, verifikasi pembayaran oleh admin, riwayat dan timeline status, pembatalan sesuai aturan, <strong>invoice PDF</strong>, login Google, tema terang/gelap, pengaturan warna aksen, serta status server di aplikasi.</p>
+<table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Teknologi / Implementasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aplikasi pelanggan</td>
+<td>Flutter 3.50.2, Dart 3.14, Provider/ChangeNotifier, REST JSON</td>
+</tr>
+<tr>
+<td>API utama</td>
+<td>FastAPI, SQLAlchemy 2, Strawberry GraphQL, Alembic, PyJWT, Argon2id</td>
+</tr>
+<tr>
+<td>Panel admin web</td>
+<td>Laravel 13.45, Filament 3.3.61, Sanctum, Blade/Livewire</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>MySQL 8.4.5, satu basis data <code>myparwis</code> di port <code>3307</code></td>
+</tr>
+<tr>
+<td>Pembayaran</td>
+<td>Midtrans Snap sandbox + transfer manual; mode simulasi bila kunci belum diisi</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Docker Compose (API + Adminer), MySQL portable di host, skrip <code>admin.sh</code>/<code>dev.sh</code></td>
+</tr>
+<tr>
+<td>Pengujian</td>
+<td>36 test Flutter, 26 test FastAPI, 45 test Laravel / 243 assertion</td>
+</tr>
+</tbody>
+</table>
+<p>Dengan cakupan tersebut, MyParwis tidak lagi sekadar rancangan aplikasi mobile. Sistem sudah merupakan <strong>MVP fungsional end-to-end</strong> yang dapat mendemonstrasikan perjalanan pelanggan dari eksplorasi katalog hingga invoice, sekaligus perjalanan admin dari pengelolaan armada hingga verifikasi pembayaran dan penyelesaian perjalanan.</p>
+<h1 id="2-latar-belakang-dan-justifikasi-bisnis">2. Latar Belakang dan Justifikasi Bisnis</h1>
+<h2 id="21-konteks">2.1 Konteks</h2>
+<p>Industri penyewaan bus pariwisata memiliki karakteristik operasional yang berbeda dari penyewaan kendaraan biasa. Satu <strong>PO Bus</strong> dapat memiliki beberapa unit dengan kategori dan kapasitas berbeda, tarif harian, fasilitas, kontak reservasi, serta ketentuan pembayaran yang khas. Pelanggan biasanya perlu menghubungi agen untuk mengetahui ketersediaan unit pada rentang tanggal tertentu, menegosiasikan harga, dan mengirim bukti transfer secara manual.</p>
+<p>Pola tersebut menimbulkan beberapa masalah struktural:</p>
+<ul>
+<li>informasi armada tersebar di brosur, media sosial, dan percakapan pribadi;</li>
+<li>ketersediaan unit tidak terlihat secara real-time sehingga rawan tumpang tindih;</li>
+<li>verifikasi pembayaran bergantung pada pengecekan manual;</li>
+<li>riwayat transaksi sulit diaudit;</li>
+<li>pelanggan tidak memiliki visibilitas status pesanan yang memadai.</li>
+</ul>
+<p>MyParwis menjawab masalah tersebut dengan menyatukan katalog, ketersediaan, reservasi, pembayaran, verifikasi, dan pelaporan status ke dalam satu ekosistem digital. Pendekatan ini selaras dengan ekspektasi pelanggan modern yang menginginkan layanan <strong>on-demand, transparan, dan dapat diselesaikan secara mandiri</strong>.</p>
+<h2 id="22-problem-statement">2.2 Problem Statement</h2>
+<ol>
+<li><strong>Aksesibilitas reservasi terbatas.</strong> Pelanggan harus menghubungi agen berulang kali untuk memastikan ketersediaan armada, harga, dan fasilitas.</li>
+<li><strong>Risiko pemesanan ganda.</strong> Pencatatan jadwal yang tidak terpusat membuat beberapa pelanggan dapat memesan unit yang sama pada tanggal beririsan.</li>
+<li><strong>Visibilitas stok armada rendah.</strong> Jumlah unit per PO Bus tidak tergambar dengan jelas, sehingga kapasitas layanan sulit dipantau.</li>
+<li><strong>Verifikasi pembayaran lambat.</strong> Bukti transfer manual menumpuk dan tidak memiliki status yang jelas antara belum diverifikasi, disetujui, dan ditolak.</li>
+<li><strong>Riwayat transaksi tidak transparan.</strong> Pelanggan sulit mengetahui status terkini, sisa tagihan, dan riwayat perubahan status pesanan.</li>
+<li><strong>Beban operasional admin tinggi.</strong> Admin membutuhkan satu tempat untuk mengelola armada, pesanan, pembayaran, dan pengaturan brand tanpa berpindah-pindah alat.</li>
+<li><strong>Dokumen transaksi tidak standar.</strong> Bukti pembayaran dan invoice tidak selalu tersedia dalam format yang mudah dicetak atau dibagikan.</li>
+</ol>
+<h2 id="23-solusi-yang-diusulkan">2.3 Solusi yang Diusulkan</h2>
+<p>MyParwis mengimplementasikan solusi berikut:</p>
+<ol>
+<li><strong>Aplikasi pelanggan terpadu.</strong> Satu aplikasi Flutter untuk eksplorasi katalog, reservasi, pembayaran, riwayat, invoice, profil, dan pengaturan tampilan.</li>
+<li><strong>Katalog PO Bus digital.</strong> Setiap PO Bus memiliki nama, logo, kategori, jumlah seat, jumlah unit, fasilitas, deskripsi, alamat, kontak reservasi, galeri foto, video, ketentuan sewa, ketentuan pembayaran, dan tarif per hari.</li>
+<li><strong>Validasi ketersediaan berbasis unit.</strong> Sistem menghitung pesanan yang beririsan pada status yang memblokir ketersediaan dan membandingkannya dengan <code>unit_count</code>. Booking baru hanya diterima bila masih ada unit tersedia.</li>
+<li><strong>Alur pembayaran fleksibel.</strong> Pelanggan dapat memilih <strong>Midtrans Snap sandbox</strong> atau <strong>transfer manual</strong> untuk DP dan pelunasan. Admin memverifikasi bukti manual; pembayaran Midtrans disinkronkan melalui webhook atau endpoint sinkronisasi.</li>
+<li><strong>State machine pesanan dan riwayat status.</strong> Setiap perubahan status dicatat pada <code>booking_status_histories</code>, sehingga pelanggan dan admin memiliki jejak audit yang sama.</li>
+<li><strong>Invoice PDF di perangkat.</strong> Invoice dibuat setelah pembayaran DP atau pelunasan disetujui, lalu dapat dipratinjau, dicetak, atau dibagikan langsung dari aplikasi.</li>
+<li><strong>Dua kanal admin.</strong> Panel admin Flutter untuk operasional cepat dari HP dan panel Filament untuk pekerjaan intensif dari browser. Keduanya memakai database dan media yang sama.</li>
+<li><strong>API tunggal sebagai sumber kebenaran.</strong> Aplikasi tidak mengakses database secara langsung. Seluruh operasi melewati REST/GraphQL dengan validasi server-side.</li>
+<li><strong>Pengalaman visual adaptif.</strong> Tema terang, gelap, dan ikuti sistem, dengan delapan preset aksen dan efek <em>liquid glass</em> yang tetap menghormati preferensi pengguna.</li>
+</ol>
+<h2 id="24-justifikasi-teknis-dan-bisnis">2.4 Justifikasi Teknis dan Bisnis</h2>
+<table>
+<thead>
+<tr>
+<th>Keputusan</th>
+<th>Justifikasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flutter untuk klien</td>
+<td>Satu basis kode untuk Android, web, dan Linux desktop; ekosistem widget matang; cocok untuk UI kustom dan demonstrasi lintas perangkat</td>
+</tr>
+<tr>
+<td>FastAPI sebagai API utama</td>
+<td>Produktivitas tinggi, dokumentasi OpenAPI otomatis, dukungan REST dan GraphQL, serta ekosistem Python yang kuat untuk integrasi pembayaran</td>
+</tr>
+<tr>
+<td>Laravel + Filament untuk admin</td>
+<td>Filament menyediakan resource CRUD, tabel, form, aksi, dan otorisasi dengan cepat; Laravel mempertahankan ekosistem PHP yang sudah dipakai pada tahap awal</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>Relasional, matang, mendukung transaksi ACID, dan sudah terintegrasi dengan Laravel serta SQLAlchemy</td>
+</tr>
+<tr>
+<td>JWT + Argon2id</td>
+<td>Token stateless yang mudah dipakai REST/GraphQL, hashing password modern, dan kompatibilitas dengan akun lama</td>
+</tr>
+<tr>
+<td>Google Sign-In</td>
+<td>Mengurangi friksi registrasi dan memanfaatkan identitas yang sudah terverifikasi</td>
+</tr>
+<tr>
+<td>Midtrans Snap</td>
+<td>Gateway populer di Indonesia dengan mode sandbox, mendukung kartu, VA, QRIS, dan e-wallet; tetap ada fallback manual</td>
+</tr>
+<tr>
+<td>Docker Compose</td>
+<td>Menyatukan lingkungan API dan Adminer, mengurangi perbedaan konfigurasi antar mesin</td>
+</tr>
+<tr>
+<td>Provider/ChangeNotifier</td>
+<td>Cukup ringan untuk ukuran aplikasi, mudah diuji, dan tidak memaksakan boilerplate MVP yang berlebihan</td>
+</tr>
+<tr>
+<td>Feature-first</td>
+<td>Memudahkan pencarian kode berdasarkan domain bisnis (<code>auth</code>, <code>bookings</code>, <code>buses</code>, <code>admin</code>) dan menjaga batas modul</td>
+</tr>
+</tbody>
+</table>
+<h2 id="25-prinsip-desain-produk">2.5 Prinsip Desain Produk</h2>
+<ol>
+<li><strong>Server sebagai sumber kebenaran.</strong> Harga, DP, sisa pembayaran, ketersediaan, dan status pesanan dihitung dan divalidasi di server.</li>
+<li><strong>Transparansi biaya.</strong> Pelanggan melihat rincian tarif, biaya tujuan, total, DP, dan sisa pelunasan sebelum memesan.</li>
+<li><strong>Idempotensi dan keamanan operasi.</strong> Aksi admin yang mengubah status divalidasi terhadap status saat ini; pembayaran yang sudah diproses tidak dapat diproses ulang.</li>
+<li><strong>Graceful degradation.</strong> Bila Midtrans belum dikonfigurasi, aplikasi masuk ke mode simulasi; bila database mati, API membalas <code>503</code> dengan status yang dapat dibaca aplikasi.</li>
+<li><strong>Satu data, banyak antarmuka.</strong> Panel Flutter, panel Filament, REST, dan GraphQL memakai database dan folder media yang sama.</li>
+<li><strong>Aksesibilitas dan kenyamanan.</strong> Tema tidak dipaksa gelap; pengguna dapat memilih terang, gelap, atau mengikuti sistem.</li>
+</ol>
+<h1 id="3-tujuan-bisnis">3. Tujuan Bisnis</h1>
+<ol>
+<li><strong>Mendigitalkan siklus reservasi PO Bus secara end-to-end</strong>, dari pencarian armada hingga invoice dan penyelesaian perjalanan.</li>
+<li><strong>Menghilangkan ketergantungan pada komunikasi manual</strong> untuk pengecekan ketersediaan, pemesanan, dan pelacakan status.</li>
+<li><strong>Mencegah pemesanan ganda</strong> melalui validasi ketersediaan berbasis rentang tanggal dan jumlah unit.</li>
+<li><strong>Menyediakan katalog armada yang transparan</strong> dengan spesifikasi, fasilitas, foto, video, kontak, dan ketentuan yang dapat diakses kapan saja.</li>
+<li><strong>Mempercepat proses pembayaran dan verifikasi</strong> melalui Midtrans Snap serta alur verifikasi manual yang terstruktur.</li>
+<li><strong>Memberikan visibilitas finansial</strong> berupa DP, sisa pelunasan, riwayat pembayaran, dan invoice PDF.</li>
+<li><strong>Menyatukan operasional admin</strong> dalam dua kanal yang konsisten: aplikasi Flutter dan panel web Filament.</li>
+<li><strong>Menyediakan API yang terdokumentasi dan dapat diuji</strong> melalui OpenAPI, ReDoc, GraphiQL, dan pengujian otomatis.</li>
+<li><strong>Menjaga pengalaman pengguna yang konsisten</strong> di berbagai ukuran layar dan mode tampilan.</li>
+<li><strong>Menghasilkan dokumentasi dan artefak akademik</strong> yang dapat dipertanggungjawabkan, termasuk BRD, PRD, panduan instalasi, dan hasil pengujian.</li>
+</ol>
+<h1 id="4-ruang-lingkup">4. Ruang Lingkup</h1>
+<h2 id="41-aplikasi-pelanggan-flutter">4.1 Aplikasi Pelanggan (Flutter)</h2>
+<table>
+<thead>
+<tr>
+<th>Fitur</th>
+<th>Deskripsi implementasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Splash dan pemulihan sesi</td>
+<td>Menampilkan splash, memulihkan token, mengambil pengaturan aplikasi, dan mendeteksi alamat server yang aktif</td>
+</tr>
+<tr>
+<td>Registrasi dan login</td>
+<td>Form nama, email, telepon, password, konfirmasi password; login email/password; validasi di klien dan server</td>
+</tr>
+<tr>
+<td>Login Google</td>
+<td>Mengirim ID token Google ke <code>POST /api/auth/google</code>; akun ditautkan berdasarkan <code>google_id</code> atau email</td>
+</tr>
+<tr>
+<td>Beranda</td>
+<td>Sapaan pengguna, pencarian, hero brand, tujuan populer, PO Bus pilihan, dan navigasi bawah</td>
+</tr>
+<tr>
+<td>Katalog PO Bus</td>
+<td>Daftar PO Bus aktif, pencarian nama/alamat/plat, filter kategori Big Bus/Medium Bus, pull-to-refresh, empty/error state</td>
+</tr>
+<tr>
+<td>Detail PO Bus</td>
+<td>Logo, foto utama, galeri, video hero (autoplay, mute, loop), fasilitas, deskripsi, alamat, kontak WhatsApp/Instagram/email/Facebook/link resmi, ketentuan sewa, ketentuan pembayaran, tarif</td>
+</tr>
+<tr>
+<td>Form reservasi</td>
+<td>Rentang tanggal, tujuan opsional, titik jemput, catatan, ringkasan biaya langsung, pengecekan ketersediaan</td>
+</tr>
+<tr>
+<td>Detail pesanan</td>
+<td>Status, ringkasan perjalanan, rincian biaya, instruksi pembayaran, unggah bukti, riwayat pembayaran, timeline status, pembatalan</td>
+</tr>
+<tr>
+<td>Pembayaran manual</td>
+<td>Unggah bukti DP/pelunasan dari kamera atau galeri, kompresi gambar, batas unggah server 8 MB</td>
+</tr>
+<tr>
+<td>Pembayaran Midtrans</td>
+<td>Membuka Snap di WebView (Android/iOS), browser (web/desktop), sinkronisasi status, dan mode simulasi bila kunci belum diisi</td>
+</tr>
+<tr>
+<td>Invoice</td>
+<td>Pratinjau, cetak, dan bagikan invoice PDF setelah DP atau pelunasan disetujui</td>
+</tr>
+<tr>
+<td>Riwayat pesanan</td>
+<td>Filter semua/aktif/selesai, petunjuk pembayaran menunggu verifikasi, penyegaran otomatis</td>
+</tr>
+<tr>
+<td>Profil</td>
+<td>Data akun, unggah/hapus avatar, kontak perusahaan, informasi DP, tentang aplikasi, logout</td>
+</tr>
+<tr>
+<td>Tema dan warna</td>
+<td>Terang, gelap, ikuti sistem; delapan preset aksen; tombol pulihkan warna admin</td>
+</tr>
+<tr>
+<td>Status server</td>
+<td>Status API, database, dan Midtrans; latensi; ubah alamat server; muat ulang</td>
+</tr>
+<tr>
+<td>Penanganan kondisi</td>
+<td>Loading indicator, empty state, pesan galat ramah, timeout, dan fallback koneksi</td>
+</tr>
+</tbody>
+</table>
+<h2 id="42-panel-admin">4.2 Panel Admin</h2>
+<table>
+<thead>
+<tr>
+<th>Kanal</th>
+<th>Fitur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Panel admin Flutter</td>
+<td>Dasbor statistik, manajemen PO Bus (CRUD, logo, foto, video), pesanan (cari/filter/detail/aksi status), pembayaran (cari/filter/detail, setujui/tolak), pengaturan aplikasi, dan menu muat ulang/logout</td>
+</tr>
+<tr>
+<td>Panel web Filament</td>
+<td>Resource PO Bus, Tujuan, Pesanan, Pembayaran, dan Pengaturan Aplikasi; login khusus admin; aksi verifikasi dan perubahan status</td>
+</tr>
+<tr>
+<td>Otorisasi</td>
+<td>Role <code>admin</code> diperiksa di API (<code>get_admin_user</code>) dan di Filament (<code>canAccessPanel</code>); pelanggan menerima <code>403</code></td>
+</tr>
+<tr>
+<td>Konsistensi data</td>
+<td>Kedua panel memakai database MySQL dan folder media <code>backend/storage/app/public</code> yang sama</td>
+</tr>
+</tbody>
+</table>
+<h2 id="43-backend-dan-api">4.3 Backend dan API</h2>
+<table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Cakupan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FastAPI REST</td>
+<td>Autentikasi, pengguna, katalog, tujuan, ketersediaan, pesanan, pembayaran, Midtrans, admin, pengaturan, health check</td>
+</tr>
+<tr>
+<td>FastAPI GraphQL</td>
+<td>Query katalog/pesanan/admin dan mutation autentikasi, booking, pembayaran, serta aksi admin</td>
+</tr>
+<tr>
+<td>Laravel API cadangan</td>
+<td>Endpoint setara untuk autentikasi Sanctum, katalog, booking, pembayaran, dan admin</td>
+</tr>
+<tr>
+<td>Dokumentasi</td>
+<td>Swagger UI (<code>/docs</code>), ReDoc (<code>/redoc</code>), OpenAPI (<code>/openapi.json</code>), GraphiQL (<code>/graphql</code>)</td>
+</tr>
+<tr>
+<td>Migrasi</td>
+<td>Alembic untuk FastAPI; migrasi Laravel untuk panel admin; <code>db-init</code> idempoten untuk Docker</td>
+</tr>
+<tr>
+<td>Media</td>
+<td><code>/storage</code> untuk foto, logo, video, dan bukti pembayaran; impor video dari Google Drive/URL MP4/WebM</td>
+</tr>
+<tr>
+<td>Integrasi eksternal</td>
+<td>Midtrans Snap/notification/status API dan Google ID token verification</td>
+</tr>
+</tbody>
+</table>
+<h2 id="44-platform-dan-deployment">4.4 Platform dan Deployment</h2>
+<ul>
+<li><strong>Android</strong> menjadi target utama aplikasi pelanggan dan panel admin in-app.</li>
+<li>Proyek Flutter juga dapat dijalankan di <strong>web</strong> dan <strong>Linux desktop</strong>; struktur proyek iOS tersedia, meskipun bukan target utama.</li>
+<li><strong>Docker Compose</strong> menjalankan FastAPI dan Adminer; MySQL portable berjalan di host pada port <code>3307</code> agar dipakai bersama Laravel/Filament.</li>
+<li>Panel admin web dijalankan melalui <code>backend/admin.sh</code> (port 80) atau <code>PORT=8001 bash backend/dev.sh</code> sebagai fallback.</li>
+<li>API utama berjalan di port <code>8000</code>; aplikasi dapat diarahkan ke <code>http://127.0.0.1:8000/api</code>, <code>http://10.0.2.2:8000/api</code> (emulator), atau IP LAN komputer.</li>
+</ul>
+<h2 id="45-di-luar-ruang-lingkup">4.5 Di Luar Ruang Lingkup</h2>
+<p>Fitur berikut <strong>tidak</strong> menjadi bagian dari implementasi saat ini:</p>
+<ol>
+<li>Pelacakan GPS real-time pergerakan armada di peta.</li>
+<li>Chat atau layanan pelanggan interaktif di dalam aplikasi.</li>
+<li>Push notification berbasis server eksternal (FCM/APNs).</li>
+<li>Dukungan multi-bahasa dan konversi mata uang otomatis.</li>
+<li>Ulasan, rating, atau komentar publik terhadap PO Bus.</li>
+<li>Otomasi refund dan rekonsiliasi keuangan penuh.</li>
+<li>Integrasi akuntansi/pajak pihak ketiga.</li>
+<li>Publikasi otomatis ke Google Play Store.</li>
+<li>Aplikasi iOS sebagai target rilis wajib.</li>
+<li>Manajemen pengguna lanjutan (misalnya RBAC granular, audit log tingkat lanjut).</li>
+</ol>
+<h2 id="46-matriks-status-implementasi">4.6 Matriks Status Implementasi</h2>
+<table>
+<thead>
+<tr>
+<th>Kapabilitas</th>
+<th>Status</th>
+<th>Catatan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registrasi, login, logout</td>
+<td>Selesai</td>
+<td>JWT + Argon2id; token lama Sanctum tetap diterima</td>
+</tr>
+<tr>
+<td>Login Google</td>
+<td>Selesai</td>
+<td>Aktif bila <code>GOOGLE_CLIENT_IDS</code> dan client ID Flutter diisi</td>
+</tr>
+<tr>
+<td>Katalog PO Bus</td>
+<td>Selesai</td>
+<td>Pencarian, filter kategori, detail, galeri, video, kontak</td>
+</tr>
+<tr>
+<td>Ketersediaan multi-unit</td>
+<td>Selesai</td>
+<td><code>unit_count</code>, status pemblokir, endpoint availability</td>
+</tr>
+<tr>
+<td>Reservasi dan perhitungan biaya</td>
+<td>Selesai</td>
+<td>Server menghitung durasi, total, DP, sisa</td>
+</tr>
+<tr>
+<td>Pembayaran manual</td>
+<td>Selesai</td>
+<td>DP/pelunasan, unggah bukti, verifikasi admin</td>
+</tr>
+<tr>
+<td>Midtrans Snap</td>
+<td>Selesai</td>
+<td>Sandbox, webhook, sync, simulasi</td>
+</tr>
+<tr>
+<td>Invoice PDF</td>
+<td>Selesai</td>
+<td>Dibuat di perangkat setelah pembayaran disetujui</td>
+</tr>
+<tr>
+<td>Riwayat dan timeline status</td>
+<td>Selesai</td>
+<td><code>booking_status_histories</code></td>
+</tr>
+<tr>
+<td>Pembatalan</td>
+<td>Selesai</td>
+<td>Aturan status dan DP disetujui</td>
+</tr>
+<tr>
+<td>Panel admin Flutter</td>
+<td>Selesai</td>
+<td>Dasbor, PO Bus, pesanan, pembayaran, pengaturan</td>
+</tr>
+<tr>
+<td>Panel admin Filament</td>
+<td>Selesai</td>
+<td>Resource PO Bus, tujuan, pesanan, pembayaran, pengaturan</td>
+</tr>
+<tr>
+<td>Tema dan aksen</td>
+<td>Selesai</td>
+<td>Terang/gelap/sistem, 8 preset</td>
+</tr>
+<tr>
+<td>Status server</td>
+<td>Selesai</td>
+<td>API, database, Midtrans</td>
+</tr>
+<tr>
+<td>GraphQL</td>
+<td>Selesai</td>
+<td>Query dan mutation utama</td>
+</tr>
+<tr>
+<td>GPS, chat, push, ulasan, multi-bahasa</td>
+<td>Belum</td>
+<td>Di luar ruang lingkup versi ini</td>
+</tr>
+</tbody>
+</table>
+<h1 id="5-stakeholders-dan-pengguna">5. Stakeholders dan Pengguna</h1>
+<table>
+<thead>
+<tr>
+<th>Stakeholder</th>
+<th>Peran dan Tanggung Jawab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pelanggan (Customer)</strong></td>
+<td>Menggunakan aplikasi Flutter untuk mengeksplorasi katalog PO Bus, memeriksa ketersediaan, membuat pesanan, membayar DP/pelunasan, mengunggah bukti, memantau status, dan mengunduh invoice.</td>
+</tr>
+<tr>
+<td><strong>Administrator (Admin)</strong></td>
+<td>Mengelola PO Bus, tujuan, pesanan, pembayaran, dan pengaturan melalui panel Flutter atau Filament. Memverifikasi pembayaran, mengubah status perjalanan, dan menjaga akurasi inventaris.</td>
+</tr>
+<tr>
+<td><strong>Mahasiswa / Pengembang</strong></td>
+<td>Saelendra Farell Syahbana. Merancang kebutuhan, membangun aplikasi Flutter, API FastAPI, panel Laravel/Filament, skema MySQL, pengujian, dokumentasi, dan evaluasi akhir.</td>
+</tr>
+<tr>
+<td><strong>Dosen Pengampu</strong></td>
+<td>Memberikan arahan akademik, menguji fungsionalitas, dan menilai kesesuaian proyek dengan rubrik mata kuliah Pemrograman Mobile. Tidak menjadi pengguna harian aplikasi.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Catatan peran:</strong> Administrator dapat bekerja dari dua kanal. Panel Flutter cocok untuk verifikasi cepat saat berada di lapangan; panel Filament cocok untuk pengelolaan data dalam jumlah besar, penyuntingan konten, dan pekerjaan berbasis browser.</p>
+<h1 id="6-persyaratan-fungsional">6. Persyaratan Fungsional</h1>
+<h2 id="61-autentikasi-dan-manajemen-akun">6.1 Autentikasi dan Manajemen Akun</h2>
+<ol>
+<li>Sistem harus menyediakan registrasi akun pelanggan dengan nama, email, nomor telepon, password, dan konfirmasi password.</li>
+<li>Sistem harus memvalidasi format email, panjang password minimal 8 karakter, dan kecocokan konfirmasi password.</li>
+<li>Sistem harus menyediakan login email/password dan mengembalikan <strong>access token JWT</strong> beserta profil pengguna.</li>
+<li>Sistem harus mendukung <strong>login Google</strong> melalui verifikasi ID token ke endpoint Google, pencocokan <code>aud</code>, pemeriksaan issuer, dan status email terverifikasi.</li>
+<li>Sistem harus membedakan peran <code>customer</code> dan <code>admin</code> serta mengarahkan pengguna ke antarmuka yang sesuai.</li>
+<li>Sistem harus menyimpan token di penyimpanan aman perangkat (<code>flutter_secure_storage</code>) dan memulihkan sesi saat aplikasi dibuka kembali.</li>
+<li>Sistem harus menyediakan logout yang menghapus token perangkat dan, bila memakai token Sanctum, mencabut token di server.</li>
+<li>Pengguna harus dapat mengganti atau menghapus foto profil melalui kamera/galeri.</li>
+<li>Akun yang dinonaktifkan admin harus ditolak dengan pesan yang jelas.</li>
+</ol>
+<h2 id="62-beranda-dan-katalog-po-bus">6.2 Beranda dan Katalog PO Bus</h2>
+<ol>
+<li>Sistem harus menampilkan daftar PO Bus berstatus aktif pada beranda dan halaman katalog.</li>
+<li>Setiap kartu PO Bus harus menampilkan minimal nama, logo/foto utama, kategori, jumlah seat, jumlah unit, jumlah fasilitas, dan tarif per hari.</li>
+<li>Sistem harus mendukung pencarian berdasarkan nama PO Bus, alamat, atau nomor plat.</li>
+<li>Sistem harus mendukung filter kategori <strong>Big Bus</strong> dan <strong>Medium Bus</strong>.</li>
+<li>API harus mendukung filter tambahan <code>min_capacity</code>, <code>max_capacity</code>, <code>min_price</code>, dan <code>max_price</code> untuk kebutuhan klien lain.</li>
+<li>Halaman detail harus menampilkan galeri foto, video (bila ada), logo, deskripsi, fasilitas, alamat, kontak reservasi, ketentuan sewa, ketentuan pembayaran, dan tarif.</li>
+<li>Video unggahan harus diputar otomatis tanpa suara dan berulang; bila tidak tersedia, foto utama menjadi fallback.</li>
+<li>Tautan Google Drive atau URL <code>.mp4</code>/<code>.webm</code> harus diimpor ke penyimpanan lokal agar dapat diputar sebagai hero; tautan halaman lain seperti YouTube dibuka di browser.</li>
+<li>Sistem harus menampilkan keadaan kosong, galat, dan pemuatan yang informatif.</li>
+</ol>
+<h2 id="63-ketersediaan-dan-reservasi">6.3 Ketersediaan dan Reservasi</h2>
+<ol>
+<li>Sistem harus menyediakan endpoint ketersediaan yang menerima <code>start_date</code> dan <code>end_date</code> serta mengembalikan <code>unit_count</code>, <code>booked_units</code>, <code>available_units</code>, dan <code>available</code>.</li>
+<li>Pesanan dengan status <code>pending</code>, <code>waiting_verification</code>, <code>confirmed</code>, dan <code>on_trip</code> harus dihitung sebagai unit terpakai.</li>
+<li>Booking baru hanya boleh dibuat bila <code>booked_units &lt; unit_count</code> pada rentang tanggal yang beririsan.</li>
+<li>Tanggal mulai tidak boleh di masa lalu dan tanggal selesai tidak boleh sebelum tanggal mulai.</li>
+<li>Pelanggan harus dapat memilih tujuan opsional; biaya tambahan tujuan dimasukkan ke total.</li>
+<li>Pelanggan harus mengisi titik jemput; catatan bersifat opsional.</li>
+<li>Server harus menghitung <code>days</code>, <code>unit_price</code>, <code>destination_fee</code>, <code>total_price</code>, <code>dp_percentage</code>, <code>dp_amount</code>, dan <code>remaining_amount</code>.</li>
+<li>Kode pesanan harus unik dengan format <code>MPW-YYMMDD-XXXX</code>.</li>
+<li>Pesanan baru harus berstatus <code>pending</code> dan mencatat riwayat status awal.</li>
+<li>Sistem harus menolak pemesanan pada PO Bus yang tidak aktif atau tujuan yang tidak aktif.</li>
+</ol>
+<h2 id="64-pembayaran">6.4 Pembayaran</h2>
+<ol>
+<li>Sistem harus mendukung dua jenis pembayaran: <strong>DP</strong> dan <strong>pelunasan</strong>.</li>
+<li>Nominal DP harus mengikuti persentase dari pengaturan aplikasi (default 50%) dan dihitung di server.</li>
+<li>Pelunasan hanya boleh dilakukan setelah DP disetujui admin.</li>
+<li>DP tidak boleh dibayar dua kali bila sudah ada DP yang disetujui.</li>
+<li>Pembayaran manual harus menerima unggahan bukti transfer (JPG/PNG/WEBP sesuai validasi server) dengan batas 8 MB.</li>
+<li>Bukti manual harus disimpan, dihubungkan ke pesanan, dan berstatus <code>unverified</code> sampai admin memutuskan.</li>
+<li>Admin harus dapat menyetujui atau menolak pembayaran; penolakan wajib disertai catatan.</li>
+<li>Persetujuan DP harus mengubah pesanan menjadi <code>confirmed</code>; persetujuan pelunasan mempertahankan status dan menandai pesanan lunas.</li>
+<li>Penolakan pembayaran harus mengembalikan pesanan ke <code>pending</code> bila tidak ada pembayaran lain yang menunggu verifikasi.</li>
+<li>Sistem harus mendukung <strong>Midtrans Snap sandbox</strong> untuk pembayaran online, termasuk pembuatan transaksi, penyimpanan <code>snap_token</code>/<code>snap_redirect_url</code>, webhook notifikasi, dan sinkronisasi status.</li>
+<li>Bila <code>MIDTRANS_SERVER_KEY</code> belum diisi, sistem harus menyediakan mode simulasi yang tetap mengubah status pembayaran dan pesanan.</li>
+<li>Bukti manual yang diunggah harus menggantikan transaksi Midtrans yang belum dibayar untuk jenis pembayaran yang sama.</li>
+</ol>
+<h2 id="65-invoice">6.5 Invoice</h2>
+<ol>
+<li>Sistem harus membuat invoice PDF untuk pembayaran yang sudah <strong>disetujui</strong> (DP atau pelunasan).</li>
+<li>Invoice harus memuat identitas perusahaan, tagline, nomor invoice, kode pesanan, data pelanggan, detail perjalanan, rincian biaya, jumlah dibayar, sisa, dan status pembayaran.</li>
+<li>Invoice harus dapat dipratinjau, dicetak, dan dibagikan dari aplikasi.</li>
+<li>Invoice harus dibuat di perangkat agar tetap tersedia tanpa endpoint tambahan.</li>
+</ol>
+<h2 id="66-riwayat-pesanan-dan-status">6.6 Riwayat Pesanan dan Status</h2>
+<ol>
+<li>Pelanggan harus dapat melihat daftar pesanan miliknya, dengan filter semua/aktif/selesai.</li>
+<li>Sistem harus menampilkan status terkini, kode pesanan, PO Bus, tanggal, total, DP, sisa, dan status pembayaran.</li>
+<li>Sistem harus menampilkan timeline perubahan status dari <code>booking_status_histories</code>.</li>
+<li>Pelanggan harus dapat membatalkan pesanan sesuai aturan: status <code>pending</code>, atau <code>waiting_verification</code> yang belum memiliki DP disetujui.</li>
+<li>Pesanan dengan DP disetujui tidak boleh dibatalkan oleh pelanggan.</li>
+<li>Admin harus dapat membatalkan pesanan dengan aturan yang sama dan catatan opsional.</li>
+<li>Daftar pesanan harus menyegarkan diri setelah pembuatan, pembayaran, atau pembatalan tanpa polling.</li>
+</ol>
+<h2 id="67-panel-admin-flutter">6.7 Panel Admin Flutter</h2>
+<ol>
+<li>Admin harus melihat dasbor berisi statistik total PO Bus, total pesanan, pesanan aktif, pembayaran menunggu verifikasi, pendapatan terverifikasi, dan status operasional PO Bus.</li>
+<li>Admin harus dapat mencari dan memfilter PO Bus berdasarkan status dan kategori.</li>
+<li>Admin harus dapat menambah, mengubah, dan menghapus PO Bus.</li>
+<li>Form PO Bus harus mencakup nama, kategori, jumlah seat, jumlah unit, fasilitas, deskripsi, alamat, kontak, video, ketentuan, ketentuan pembayaran, tarif, status, dan urutan tampil.</li>
+<li>Admin harus dapat mengunggah logo, beberapa foto, dan video; foto pertama otomatis menjadi foto utama.</li>
+<li>PO Bus yang memiliki riwayat pesanan tidak boleh dihapus; admin harus menonaktifkannya.</li>
+<li>Admin harus dapat mencari dan memfilter pesanan berdasarkan status.</li>
+<li>Admin harus dapat melihat detail pesanan, riwayat pembayaran, dan riwayat status.</li>
+<li>Admin harus dapat mengonfirmasi, memulai perjalanan, menyelesaikan, dan membatalkan pesanan sesuai transisi yang valid.</li>
+<li>Admin harus dapat mencari dan memfilter pembayaran, melihat pratinjau bukti, serta menyetujui atau menolak dengan catatan.</li>
+<li>Admin harus dapat mengubah pengaturan perusahaan, kontak, alamat, warna aksen, persentase DP, dan rekening bank.</li>
+</ol>
+<h2 id="68-panel-admin-web-filament">6.8 Panel Admin Web (Filament)</h2>
+<ol>
+<li>Panel harus dapat diakses di <code>/admin</code> dan hanya untuk pengguna berperan admin.</li>
+<li>Panel harus menyediakan resource PO Bus dengan CRUD, unggah foto, logo, video, fasilitas, tarif, status, dan field PO Bus.</li>
+<li>Panel harus menyediakan resource Tujuan dengan nama, biaya tambahan, dan status aktif.</li>
+<li>Panel harus menyediakan resource Pesanan dengan daftar, detail, dan aksi konfirmasi/mulai/selesai/batal.</li>
+<li>Panel harus menyediakan resource Pembayaran dengan pratinjau bukti dan aksi setujui/tolak.</li>
+<li>Panel harus menyediakan pengaturan aplikasi satu record.</li>
+<li>Perubahan dari panel harus langsung terlihat di aplikasi karena memakai database dan media yang sama.</li>
+</ol>
+<h2 id="69-api-dan-integrasi-data">6.9 API dan Integrasi Data</h2>
+<ol>
+<li>FastAPI harus menyediakan REST di <code>/api</code> dan GraphQL di <code>/graphql</code> serta alias <code>/api/graphql</code>.</li>
+<li>REST harus menyediakan dokumentasi Swagger UI, ReDoc, dan OpenAPI.</li>
+<li>Semua endpoint yang memerlukan otorisasi harus memakai <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+<li>Endpoint admin harus mengembalikan <code>403</code> untuk pengguna non-admin.</li>
+<li>API harus mengembalikan JSON yang konsisten dengan kode status HTTP yang tepat.</li>
+<li>API harus menyediakan health check yang membedakan kondisi API dan database.</li>
+<li>API harus menyajikan media melalui <code>/storage</code> dan membentuk URL berdasarkan host permintaan bila <code>PUBLIC_BASE_URL</code> belum diatur.</li>
+<li>Laravel harus menyediakan API cadangan dengan path yang sama untuk autentikasi, katalog, booking, pembayaran, dan admin.</li>
+<li>GraphQL harus menyediakan query <code>settings</code>, <code>buses</code>, <code>bus</code>, <code>destinations</code>, <code>me</code>, <code>bookings</code>, <code>booking</code>, <code>bookingAvailability</code>, <code>adminDashboard</code>, <code>adminBookings</code>, <code>adminPayments</code>, <code>adminBuses</code>, dan <code>adminSettings</code>.</li>
+<li>GraphQL harus menyediakan mutation autentikasi, booking, pembayaran, dan aksi admin.</li>
+</ol>
+<h2 id="610-tema-preferensi-dan-status-server">6.10 Tema, Preferensi, dan Status Server</h2>
+<ol>
+<li>Pengguna harus dapat memilih mode terang, gelap, atau ikuti sistem.</li>
+<li>Pengguna harus dapat memilih satu dari delapan preset aksen: Violet, Biru, Sian, Hijau, Amber, Oranye, Merah, dan Pink.</li>
+<li>Warna aksen default harus mengikuti pengaturan admin; pengguna dapat memilih override per perangkat.</li>
+<li>Preferensi tema harus tersimpan di perangkat dan bertahan setelah aplikasi dibuka ulang.</li>
+<li>Halaman status server harus menampilkan status API, database, dan Midtrans, beserta latensi dan versi MySQL.</li>
+<li>Pengguna harus dapat mengubah alamat server dari halaman login atau halaman status server.</li>
+</ol>
+<h2 id="611-penanganan-kesalahan-dan-kondisi-sistem">6.11 Penanganan Kesalahan dan Kondisi Sistem</h2>
+<ol>
+<li>Sistem harus menampilkan indikator pemuatan saat mengambil data.</li>
+<li>Sistem harus menampilkan pesan informatif saat data kosong atau pencarian tidak menemukan hasil.</li>
+<li>Sistem harus menangani timeout, kegagalan jaringan, dan respons <code>4xx</code>/<code>5xx</code> tanpa menutup aplikasi secara paksa.</li>
+<li>Sistem harus menampilkan pesan validasi per field bila input tidak valid.</li>
+<li>Sistem harus mencegah aksi ganda pada tombol yang sedang memproses.</li>
+<li>Sistem harus menyediakan tombol coba lagi pada keadaan galat.</li>
+</ol>
+<h1 id="7-persyaratan-non-fungsional">7. Persyaratan Non-Fungsional</h1>
+<h2 id="71-keamanan-data">7.1 Keamanan Data</h2>
+<ul>
+<li>Password harus di-hash dengan <strong>Argon2id</strong>; hash bcrypt lama tetap dapat diverifikasi.</li>
+<li>Token akses harus berupa <strong>JWT</strong> yang ditandatangani dengan <code>JWT_SECRET</code>; masa berlaku default 24 jam dan dapat dikonfigurasi.</li>
+<li>Token perangkat harus disimpan di <strong>flutter_secure_storage</strong>, bukan penyimpanan biasa.</li>
+<li>Endpoint admin harus dilindungi pemeriksaan peran di API dan panel.</li>
+<li>Kredensial database, kunci Midtrans, <code>JWT_SECRET</code>, dan client ID Google harus berada di <code>.env</code> dan tidak di-commit.</li>
+<li>Unggahan harus divalidasi berdasarkan tipe dan ukuran; batas foto/logo 8 MB dan video 50 MB.</li>
+<li>CORS harus dapat dikonfigurasi melalui <code>CORS_ORIGINS</code>.</li>
+<li>Webhook Midtrans harus diverifikasi menggunakan signature key.</li>
+</ul>
+<h2 id="72-privasi-dan-penggunaan-data">7.2 Privasi dan Penggunaan Data</h2>
+<ul>
+<li>Sistem hanya mengumpulkan data yang diperlukan: nama, email, telepon, avatar, dan data transaksi.</li>
+<li>Data pembayaran dan bukti transfer hanya diakses oleh pelanggan pemilik pesanan dan admin.</li>
+<li>Pesanan milik pengguna lain harus mengembalikan <code>403</code>.</li>
+<li>Data sensitif tidak boleh ditampilkan di log publik atau pesan galat.</li>
+</ul>
+<h2 id="73-kinerja">7.3 Kinerja</h2>
+<ul>
+<li>Target waktu tanggap endpoint standar adalah <strong>di bawah 500 ms</strong> pada lingkungan pengembangan.</li>
+<li>Aplikasi harus menghindari jank saat menggulir katalog dan memuat gambar; gambar didekode sesuai ukuran tampil.</li>
+<li>Efek visual berat harus dibatasi; lapisan kaca menggunakan satu layer bersama dan animasi ambient berjalan sekitar 10 fps.</li>
+<li>APK release Android dibatasi pada <code>arm64-v8a</code> untuk menekan ukuran (sekitar 22,5 MB) tanpa mengubah UI.</li>
+<li>Build release menggunakan R8, resource shrinker, dan obfuscation.</li>
+</ul>
+<h2 id="74-keandalan">7.4 Keandalan</h2>
+<ul>
+<li>Aplikasi harus menangani koneksi terputus, timeout, database tidak responsif, dan konflik jadwal.</li>
+<li>API health check harus membalas <code>503</code> bila database tidak dapat dihubungi.</li>
+<li>Migrasi harus idempoten; <code>db-init</code> tidak boleh menghapus data yang sudah ada.</li>
+<li>Pembayaran Midtrans harus memiliki fallback sinkronisasi bila webhook tidak sampai.</li>
+<li>Mode simulasi harus tetap berfungsi saat kunci Midtrans belum tersedia.</li>
+</ul>
+<h2 id="75-usability-dan-uiux">7.5 Usability dan UI/UX</h2>
+<ul>
+<li>Antarmuka harus konsisten, intuitif, dan responsif pada berbagai ukuran layar.</li>
+<li>Font utama adalah <strong>Plus Jakarta Sans</strong>.</li>
+<li>Tema default adalah gelap/AMOLED, tetapi pengguna dapat memilih terang atau ikuti sistem.</li>
+<li>Warna aksen harus konsisten di seluruh komponen dan dapat disesuaikan.</li>
+<li>Navigasi utama pelanggan: Beranda, PO Bus, Pesanan, Profil.</li>
+<li>Navigasi admin: Dasbor, PO Bus, Pesanan, Pembayaran.</li>
+<li>Aksi destruktif harus meminta konfirmasi.</li>
+</ul>
+<h2 id="76-kompatibilitas">7.6 Kompatibilitas</h2>
+<ul>
+<li>Android menjadi target utama, termasuk perangkat fisik melalui USB (<code>adb reverse</code>) dan emulator (<code>10.0.2.2</code>).</li>
+<li>Aplikasi harus berjalan di web dan Linux desktop untuk demonstrasi.</li>
+<li>Tata letak harus diuji pada lebar layar sempit (misalnya 430 px) dan perangkat dengan kepadatan berbeda.</li>
+<li>Build Android release menggunakan JDK 21 dan target <code>arm64-v8a</code>.</li>
+</ul>
+<h2 id="77-pemeliharaan">7.7 Pemeliharaan</h2>
+<ul>
+<li>Kode Flutter harus dipisahkan berdasarkan fitur (<code>auth</code>, <code>bookings</code>, <code>buses</code>, <code>home</code>, <code>profile</code>, <code>admin</code>, <code>shell</code>) dan lapisan (<code>core</code>, <code>models</code>, <code>services</code>, <code>state</code>, <code>shared</code>).</li>
+<li>API harus dipisahkan menjadi router, schema, service, serializer, security, dan model.</li>
+<li>Perubahan skema database harus melalui migrasi (Alembic/Laravel).</li>
+<li>Kode harus memiliki pengujian otomatis untuk alur kritis.</li>
+<li>Dokumentasi API harus dihasilkan dari kode (OpenAPI/GraphQL).</li>
+</ul>
+<h2 id="78-integritas-transaksi-dan-status">7.8 Integritas Transaksi dan Status</h2>
+<ul>
+<li>Status pesanan harus mengikuti state machine yang terdokumentasi.</li>
+<li>Setiap perubahan status harus dicatat pada <code>booking_status_histories</code>.</li>
+<li>Status pembayaran hanya boleh <code>unverified</code>, <code>approved</code>, atau <code>rejected</code>.</li>
+<li>Aksi admin pada pembayaran yang sudah diproses harus ditolak.</li>
+<li>Foreign key dan indeks harus menjaga integritas relasi serta mempercepat query ketersediaan.</li>
+</ul>
+<h2 id="79-ketersediaan-dan-deployment">7.9 Ketersediaan dan Deployment</h2>
+<ul>
+<li>FastAPI harus dapat dijalankan langsung (<code>api/run.sh</code>) atau melalui Docker Compose.</li>
+<li>Laravel/Filament harus dapat dijalankan di port 80 (dengan alias host) atau port lain sebagai fallback.</li>
+<li>MySQL portable harus berjalan di <code>127.0.0.1:3307</code> dan dipakai bersama.</li>
+<li>Adminer tersedia di port <code>8081</code> untuk inspeksi database.</li>
+<li>Lingkungan pengujian harus dapat direproduksi dari README dan skrip yang tersedia.</li>
+</ul>
+<h2 id="710-pencadangan-dan-pemulihan">7.10 Pencadangan dan Pemulihan</h2>
+<ul>
+<li>Kode sumber dikelola dengan Git.</li>
+<li>Database harus memiliki prosedur pencadangan berkala.</li>
+<li>Berkas media (foto, logo, video, bukti pembayaran) harus ikut dicadangkan.</li>
+<li>Konfigurasi <code>.env</code> harus didokumentasikan melalui <code>.env.example</code>.</li>
+</ul>
+<h2 id="711-dokumentasi-dan-kepatuhan-akademik">7.11 Dokumentasi dan Kepatuhan Akademik</h2>
+<ul>
+<li>README harus memuat cara menjalankan aplikasi, backend, panel admin, dan pengujian.</li>
+<li>Dokumen BRD dan PRD harus konsisten dengan implementasi.</li>
+<li>Hasil pengujian harus dicatat dan dapat direproduksi.</li>
+<li>Proyek harus dapat didemonstrasikan secara utuh pada lingkungan lokal.</li>
+</ul>
+<h1 id="8-arsitektur-tingkat-tinggi">8. Arsitektur Tingkat Tinggi</h1>
+<h2 id="81-diagram-arsitektur">8.1 Diagram Arsitektur</h2>
+<div class="diagram flow">
+  <div class="node client">
+    <strong>Flutter Client</strong><br>
+    Pelanggan + Admin in-app<br>
+    Android / Web / Linux
+  </div>
+  <div class="flow-arrow">▼&nbsp; HTTPS · JSON / GraphQL</div>
+  <div class="node api">
+    <strong>FastAPI</strong><br>
+    REST <code>/api</code> + GraphQL <code>/graphql</code><br>
+    JWT · booking · payment · media
+  </div>
+  <div class="flow-split">
+    <div class="flow-col">
+      <div class="flow-arrow">▼&nbsp; SQLAlchemy / Alembic</div>
+      <div class="node db">
+        <strong>MySQL 8.4 · <code>myparwis</code></strong><br>
+        Satu database bersama<br>
+        ditambah media di <code>/storage</code>
+      </div>
+      <div class="flow-arrow">▲&nbsp; Eloquent · database &amp; media yang sama</div>
+      <div class="node admin">
+        <strong>Laravel 13 + Filament V3</strong><br>
+        Panel admin web <code>/admin</code><br>
+        API cadangan Sanctum
+      </div>
+    </div>
+    <div class="flow-col">
+      <div class="flow-arrow">▼&nbsp; HTTPS API</div>
+      <div class="node external">
+        <strong>Midtrans</strong><br>
+        Snap · notification<br>
+        status API
+      </div>
+      <div class="flow-arrow">▼&nbsp; verifikasi ID token</div>
+      <div class="node external">
+        <strong>Google Sign-In</strong><br>
+        tokeninfo · audience<br>
+        email terverifikasi
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="figure-caption">Gambar 8.1 — Arsitektur konseptual MyParwis. Panah menunjukkan arah ketergantungan: Flutter memanggil FastAPI, FastAPI mengakses MySQL serta layanan Midtrans/Google, dan Laravel/Filament berbagi database serta media yang sama. Laravel tidak terhubung langsung ke Midtrans.</p>
+
+<h2 id="82-aplikasi-mobile-flutter">8.2 Aplikasi Mobile (Flutter)</h2>
+<p>Aplikasi Flutter menggunakan pendekatan <strong>feature-first</strong> dengan lapisan berikut:</p>
+<ul>
+<li><strong><code>core/</code></strong> — konfigurasi API, HTTP client, penyimpanan token, tema, utilitas format.</li>
+<li><strong><code>models/</code></strong> — representasi data <code>AppUser</code>, <code>AppSettings</code>, <code>Bus</code>, <code>Destination</code>, <code>Booking</code>, <code>Payment</code>, dan model admin.</li>
+<li><strong><code>services/</code></strong> — klien API per domain: autentikasi, pengaturan, katalog, booking, admin, health, Google.</li>
+<li><strong><code>state/</code></strong> — <code>AppState</code> sebagai <code>ChangeNotifier</code> untuk sesi, pengaturan, tema, aksen, dan sinyal perubahan booking.</li>
+<li><strong><code>features/</code></strong> — halaman dan widget per domain: auth, home, buses, bookings, profile, status, admin, shell, splash.</li>
+<li><strong><code>shared/</code></strong> — widget umum seperti kartu PO Bus, tampilan foto/logo, avatar, navigasi mengambang, dan komponen kaca.</li>
+</ul>
+<p>Alur data umum:</p>
+<ol>
+<li>Widget memanggil service melalui <code>AppState</code>.</li>
+<li>Service mengirim request HTTP dengan token Bearer.</li>
+<li>Respons JSON dipetakan ke model.</li>
+<li><code>AppState</code> memberi notifikasi perubahan.</li>
+<li>Widget membangun ulang bagian yang bergantung pada data tersebut.</li>
+</ol>
+<h2 id="83-fastapi">8.3 FastAPI</h2>
+<p>FastAPI adalah API utama dengan struktur:</p>
+<table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>Tanggung jawab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>routers/</code></td>
+<td>Endpoint REST: <code>auth</code>, <code>public</code>, <code>bookings</code>, <code>payments</code>, <code>admin</code></td>
+</tr>
+<tr>
+<td><code>schemas.py</code></td>
+<td>Validasi payload dengan Pydantic</td>
+</tr>
+<tr>
+<td><code>services/</code></td>
+<td>Logika booking, pengaturan, Midtrans, penyimpanan, impor video</td>
+</tr>
+<tr>
+<td><code>models.py</code></td>
+<td>Model SQLAlchemy</td>
+</tr>
+<tr>
+<td><code>serializers.py</code></td>
+<td>Bentuk respons JSON dan URL media</td>
+</tr>
+<tr>
+<td><code>security.py</code></td>
+<td>JWT, Argon2/bcrypt, otorisasi admin</td>
+</tr>
+<tr>
+<td><code>graphql/schema.py</code></td>
+<td>Skema Strawberry GraphQL</td>
+</tr>
+<tr>
+<td><code>alembic/</code></td>
+<td>Migrasi database</td>
+</tr>
+<tr>
+<td><code>main.py</code></td>
+<td>Aplikasi, CORS, exception handler, dokumentasi, static media</td>
+</tr>
+</tbody>
+</table>
+<h2 id="84-laravel-dan-filament">8.4 Laravel dan Filament</h2>
+<p>Laravel menjalankan panel admin web dan API cadangan:</p>
+<ul>
+<li><strong>Filament Resources</strong> untuk PO Bus, Tujuan, Pesanan, Pembayaran, dan Pengaturan Aplikasi.</li>
+<li><strong>Middleware</strong> <code>EnsureUserIsAdmin</code> untuk API admin.</li>
+<li><strong>Service</strong> <code>BookingService</code>, <code>MidtransService</code>, dan <code>BusVideoImporter</code>.</li>
+<li><strong>Model Eloquent</strong> yang memetakan tabel yang sama dengan FastAPI.</li>
+<li><strong>Sanctum</strong> untuk API cadangan; FastAPI tetap memakai JWT.</li>
+</ul>
+<h2 id="85-database">8.5 Database</h2>
+<p>MySQL menyimpan seluruh data persisten. Tabel inti dijelaskan pada Bagian 9. FastAPI dan Laravel memakai database yang sama; perbedaan ORM tidak mengubah skema. Migrasi Laravel dan Alembic harus dijaga agar tidak saling bertentangan.</p>
+<h2 id="86-integrasi-eksternal">8.6 Integrasi Eksternal</h2>
+<table>
+<thead>
+<tr>
+<th>Integrasi</th>
+<th>Mekanisme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Midtrans Snap</td>
+<td>Membuat transaksi, menyimpan token/redirect URL, membuka halaman Snap, menerima webhook, dan sinkronisasi status</td>
+</tr>
+<tr>
+<td>Google Sign-In</td>
+<td>Verifikasi ID token ke <code>oauth2.googleapis.com/tokeninfo</code>, pencocokan <code>aud</code>, issuer, dan email terverifikasi</td>
+</tr>
+<tr>
+<td>Google Drive/URL video</td>
+<td>Mengunduh video yang diizinkan ke <code>bus-videos/</code> agar dapat diputar sebagai hero</td>
+</tr>
+<tr>
+<td>Google Maps/WhatsApp/Instagram</td>
+<td>Tautan kontak dibuka melalui <code>url_launcher</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="87-topologi-deployment">8.7 Topologi Deployment</h2>
+<table>
+<thead>
+<tr>
+<th>Layanan</th>
+<th>Port</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FastAPI</td>
+<td><code>8000</code></td>
+<td>REST, GraphQL, dokumentasi, media</td>
+</tr>
+<tr>
+<td>Laravel/Filament</td>
+<td><code>80</code> atau <code>8001</code></td>
+<td>Panel admin web dan API cadangan</td>
+</tr>
+<tr>
+<td>MySQL portable</td>
+<td><code>3307</code></td>
+<td>Database bersama</td>
+</tr>
+<tr>
+<td>Adminer</td>
+<td><code>8081</code></td>
+<td>Inspeksi database melalui browser</td>
+</tr>
+<tr>
+<td>Flutter</td>
+<td>—</td>
+<td>Android, web, atau Linux desktop</td>
+</tr>
+</tbody>
+</table>
+<h2 id="88-alur-autentikasi-dan-otorisasi">8.8 Alur Autentikasi dan Otorisasi</h2>
+<ol>
+<li>Pengguna mengirim kredensial ke <code>POST /api/auth/login</code> atau ID token ke <code>POST /api/auth/google</code>.</li>
+<li>Server memverifikasi kredensial/token dan menerbitkan JWT.</li>
+<li>Aplikasi menyimpan token di <code>flutter_secure_storage</code>.</li>
+<li>Setiap request menyertakan <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+<li>Server memvalidasi tanda tangan, masa berlaku, dan pengguna.</li>
+<li>Untuk endpoint admin, server memeriksa <code>role == admin</code>; bila bukan admin, kembalikan <code>403</code>.</li>
+</ol>
+<h1 id="9-model-data">9. Model Data</h1>
+<h2 id="91-tabel-users">9.1 Tabel <code>users</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas pengguna</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>VARCHAR(255)</td>
+<td>Nama lengkap</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>VARCHAR(255) UNIQUE</td>
+<td>Identitas login</td>
+</tr>
+<tr>
+<td><code>phone</code></td>
+<td>VARCHAR(30) NULL</td>
+<td>Nomor telepon</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td>VARCHAR(255)</td>
+<td><code>customer</code> atau <code>admin</code></td>
+</tr>
+<tr>
+<td><code>is_active</code></td>
+<td>BOOLEAN</td>
+<td>Status akun</td>
+</tr>
+<tr>
+<td><code>avatar_path</code></td>
+<td>VARCHAR(255) NULL</td>
+<td>Path foto profil</td>
+</tr>
+<tr>
+<td><code>google_id</code></td>
+<td>VARCHAR(64) NULL UNIQUE</td>
+<td>ID akun Google</td>
+</tr>
+<tr>
+<td><code>email_verified_at</code></td>
+<td>TIMESTAMP NULL</td>
+<td>Waktu verifikasi email</td>
+</tr>
+<tr>
+<td><code>password</code></td>
+<td>VARCHAR(255)</td>
+<td>Hash Argon2/bcrypt</td>
+</tr>
+<tr>
+<td><code>remember_token</code></td>
+<td>VARCHAR(100) NULL</td>
+<td>Token remember</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="92-tabel-buses">9.2 Tabel <code>buses</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas PO Bus</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>VARCHAR(255)</td>
+<td>Nama PO Bus</td>
+</tr>
+<tr>
+<td><code>slug</code></td>
+<td>VARCHAR(255) UNIQUE</td>
+<td>Slug unik</td>
+</tr>
+<tr>
+<td><code>plate_number</code></td>
+<td>VARCHAR(255) NULL</td>
+<td>Nomor plat (internal)</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td>VARCHAR(255)</td>
+<td><code>big_bus</code> atau <code>medium_bus</code></td>
+</tr>
+<tr>
+<td><code>capacity</code></td>
+<td>INT</td>
+<td>Jumlah seat: 50/59 (Big Bus) atau 30 (Medium Bus)</td>
+</tr>
+<tr>
+<td><code>unit_count</code></td>
+<td>INT</td>
+<td>Jumlah unit tersedia</td>
+</tr>
+<tr>
+<td><code>facilities</code></td>
+<td>JSON NULL</td>
+<td>Daftar fasilitas</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>TEXT NULL</td>
+<td>Deskripsi</td>
+</tr>
+<tr>
+<td><code>address</code></td>
+<td>TEXT NULL</td>
+<td>Alamat</td>
+</tr>
+<tr>
+<td><code>whatsapp</code>, <code>instagram</code>, <code>email</code>, <code>facebook</code>, <code>official_link</code></td>
+<td>VARCHAR</td>
+<td>Kontak reservasi</td>
+</tr>
+<tr>
+<td><code>video_url</code>, <code>video_path</code></td>
+<td>VARCHAR</td>
+<td>Video eksternal/lokal</td>
+</tr>
+<tr>
+<td><code>logo_path</code></td>
+<td>VARCHAR(255) NULL</td>
+<td>Logo PO Bus</td>
+</tr>
+<tr>
+<td><code>terms</code>, <code>payment_terms</code></td>
+<td>TEXT NULL</td>
+<td>Ketentuan sewa/pembayaran</td>
+</tr>
+<tr>
+<td><code>price_per_day</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Tarif harian</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>VARCHAR(255)</td>
+<td><code>active</code>, <code>maintenance</code>, <code>inactive</code></td>
+</tr>
+<tr>
+<td><code>sort_order</code></td>
+<td>INT</td>
+<td>Urutan tampil</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="93-tabel-bus_photos">9.3 Tabel <code>bus_photos</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas foto</td>
+</tr>
+<tr>
+<td><code>bus_id</code></td>
+<td>BIGINT FK</td>
+<td>Relasi ke <code>buses</code> (cascade delete)</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>VARCHAR(255)</td>
+<td>Path berkas</td>
+</tr>
+<tr>
+<td><code>is_primary</code></td>
+<td>BOOLEAN</td>
+<td>Foto utama</td>
+</tr>
+<tr>
+<td><code>sort_order</code></td>
+<td>INT</td>
+<td>Urutan galeri</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="94-tabel-destinations">9.4 Tabel <code>destinations</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas tujuan</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>VARCHAR(255)</td>
+<td>Nama tujuan</td>
+</tr>
+<tr>
+<td><code>slug</code></td>
+<td>VARCHAR(255) UNIQUE</td>
+<td>Slug unik</td>
+</tr>
+<tr>
+<td><code>additional_price</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Biaya tambahan</td>
+</tr>
+<tr>
+<td><code>is_active</code></td>
+<td>BOOLEAN</td>
+<td>Status aktif</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="95-tabel-bookings">9.5 Tabel <code>bookings</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas pesanan</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>VARCHAR(255) UNIQUE</td>
+<td>Kode <code>MPW-YYMMDD-XXXX</code></td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>BIGINT FK</td>
+<td>Pemilik pesanan</td>
+</tr>
+<tr>
+<td><code>bus_id</code></td>
+<td>BIGINT FK</td>
+<td>PO Bus</td>
+</tr>
+<tr>
+<td><code>destination_id</code></td>
+<td>BIGINT FK NULL</td>
+<td>Tujuan opsional</td>
+</tr>
+<tr>
+<td><code>start_date</code>, <code>end_date</code></td>
+<td>DATE</td>
+<td>Rentang sewa</td>
+</tr>
+<tr>
+<td><code>pickup_point</code></td>
+<td>VARCHAR(255)</td>
+<td>Titik jemput</td>
+</tr>
+<tr>
+<td><code>notes</code></td>
+<td>TEXT NULL</td>
+<td>Catatan</td>
+</tr>
+<tr>
+<td><code>days</code></td>
+<td>INT</td>
+<td>Durasi hari</td>
+</tr>
+<tr>
+<td><code>unit_price</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Tarif per hari saat transaksi</td>
+</tr>
+<tr>
+<td><code>destination_fee</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Biaya tujuan</td>
+</tr>
+<tr>
+<td><code>total_price</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Total</td>
+</tr>
+<tr>
+<td><code>dp_percentage</code></td>
+<td>INT</td>
+<td>Persentase DP</td>
+</tr>
+<tr>
+<td><code>dp_amount</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Nominal DP</td>
+</tr>
+<tr>
+<td><code>remaining_amount</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Sisa pelunasan</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>VARCHAR(255)</td>
+<td>Status state machine</td>
+</tr>
+<tr>
+<td><code>cancelled_at</code>, <code>completed_at</code></td>
+<td>TIMESTAMP NULL</td>
+<td>Waktu pembatalan/penyelesaian</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<p>Indeks: <code>(bus_id, start_date, end_date)</code> untuk ketersediaan dan <code>(user_id, status)</code> untuk daftar pesanan.</p>
+<h2 id="96-tabel-payments">9.6 Tabel <code>payments</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas pembayaran</td>
+</tr>
+<tr>
+<td><code>booking_id</code></td>
+<td>BIGINT FK</td>
+<td>Relasi ke <code>bookings</code></td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>VARCHAR(255)</td>
+<td><code>dp</code> atau <code>settlement</code></td>
+</tr>
+<tr>
+<td><code>amount</code></td>
+<td>DECIMAL(15,2)</td>
+<td>Nominal</td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td>VARCHAR(255)</td>
+<td><code>manual</code> atau <code>midtrans</code></td>
+</tr>
+<tr>
+<td><code>provider_order_id</code></td>
+<td>VARCHAR(255) NULL UNIQUE</td>
+<td>Order ID Midtrans</td>
+</tr>
+<tr>
+<td><code>snap_token</code></td>
+<td>VARCHAR(255) NULL</td>
+<td>Token Snap</td>
+</tr>
+<tr>
+<td><code>snap_redirect_url</code></td>
+<td>TEXT NULL</td>
+<td>URL halaman Snap</td>
+</tr>
+<tr>
+<td><code>proof_path</code></td>
+<td>VARCHAR(255) NULL</td>
+<td>Bukti transfer manual</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>VARCHAR(255)</td>
+<td><code>unverified</code>, <code>approved</code>, <code>rejected</code></td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>TEXT NULL</td>
+<td>Catatan verifikasi</td>
+</tr>
+<tr>
+<td><code>verified_by</code></td>
+<td>BIGINT FK NULL</td>
+<td>Admin verifikator</td>
+</tr>
+<tr>
+<td><code>verified_at</code></td>
+<td>TIMESTAMP NULL</td>
+<td>Waktu verifikasi</td>
+</tr>
+<tr>
+<td><code>paid_at</code></td>
+<td>TIMESTAMP NULL</td>
+<td>Waktu pembayaran</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="97-tabel-booking_status_histories">9.7 Tabel <code>booking_status_histories</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas riwayat</td>
+</tr>
+<tr>
+<td><code>booking_id</code></td>
+<td>BIGINT FK</td>
+<td>Relasi ke <code>bookings</code></td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>VARCHAR(255)</td>
+<td>Status baru</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>TEXT NULL</td>
+<td>Catatan perubahan</td>
+</tr>
+<tr>
+<td><code>changed_by</code></td>
+<td>BIGINT FK NULL</td>
+<td>Pengguna yang mengubah</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="98-tabel-app_settings">9.8 Tabel <code>app_settings</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Tipe</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>BIGINT PK</td>
+<td>Identitas pengaturan</td>
+</tr>
+<tr>
+<td><code>company_name</code></td>
+<td>VARCHAR(255)</td>
+<td>Nama perusahaan</td>
+</tr>
+<tr>
+<td><code>tagline</code></td>
+<td>VARCHAR(255)</td>
+<td>Tagline</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>TEXT NULL</td>
+<td>Deskripsi</td>
+</tr>
+<tr>
+<td><code>logo_path</code>, <code>hero_path</code></td>
+<td>VARCHAR(255) NULL</td>
+<td>Media brand</td>
+</tr>
+<tr>
+<td><code>whatsapp</code>, <code>instagram</code>, <code>address</code></td>
+<td>VARCHAR</td>
+<td>Kontak</td>
+</tr>
+<tr>
+<td><code>accent_color</code></td>
+<td>VARCHAR(7)</td>
+<td>Warna aksen, default <code>#7C3AED</code></td>
+</tr>
+<tr>
+<td><code>dp_percentage</code></td>
+<td>INT</td>
+<td>Persentase DP, default 50</td>
+</tr>
+<tr>
+<td><code>bank_name</code>, <code>bank_account_number</code>, <code>bank_account_name</code></td>
+<td>VARCHAR</td>
+<td>Rekening transfer</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>updated_at</code></td>
+<td>TIMESTAMP</td>
+<td>Audit waktu</td>
+</tr>
+</tbody>
+</table>
+<h2 id="99-tabel-pendukung">9.9 Tabel Pendukung</h2>
+<ul>
+<li><code>personal_access_tokens</code> — kompatibilitas token Sanctum lama.</li>
+<li><code>cache</code>, <code>jobs</code>, <code>sessions</code> — tabel infrastruktur Laravel.</li>
+<li><code>migrations</code> / <code>alembic_version</code> — riwayat migrasi.</li>
+</ul>
+<h2 id="910-relasi-utama">9.10 Relasi Utama</h2>
+<ul>
+<li><code>users</code> 1—N <code>bookings</code></li>
+<li><code>buses</code> 1—N <code>bookings</code></li>
+<li><code>buses</code> 1—N <code>bus_photos</code></li>
+<li><code>destinations</code> 1—N <code>bookings</code></li>
+<li><code>bookings</code> 1—N <code>payments</code></li>
+<li><code>bookings</code> 1—N <code>booking_status_histories</code></li>
+<li><code>users</code> 1—N <code>payments</code> (sebagai verifikator)</li>
+<li><code>users</code> 1—N <code>booking_status_histories</code> (sebagai pengubah)</li>
+</ul>
+<h2 id="911-aturan-integritas">9.11 Aturan Integritas</h2>
+<ol>
+<li><code>bookings.bus_id</code> menggunakan <code>RESTRICT</code> agar PO Bus yang memiliki pesanan tidak terhapus.</li>
+<li><code>bookings.user_id</code>, <code>payments.booking_id</code>, dan <code>booking_status_histories.booking_id</code> menggunakan <code>CASCADE</code>.</li>
+<li><code>bookings.destination_id</code> menggunakan <code>SET NULL</code> bila tujuan dihapus.</li>
+<li><code>payments.provider_order_id</code> unik untuk mencegah duplikasi transaksi Midtrans.</li>
+<li>Status pesanan dan pembayaran divalidasi di lapisan aplikasi, bukan hanya di database.</li>
+</ol>
+<h1 id="10-alur-proses-bisnis">10. Alur Proses Bisnis</h1>
+<h2 id="101-alur-pelanggan">10.1 Alur Pelanggan</h2>
+<ol>
+<li>Pengguna membuka aplikasi; splash memulihkan sesi dan mengambil pengaturan.</li>
+<li>Pengguna mendaftar atau masuk dengan email/password atau Google.</li>
+<li>Pengguna diarahkan ke beranda dan dapat menjelajahi tujuan populer serta PO Bus pilihan.</li>
+<li>Pengguna membuka katalog, mencari, atau memfilter kategori Big Bus/Medium Bus.</li>
+<li>Pengguna membuka detail PO Bus untuk melihat foto, video, fasilitas, kontak, ketentuan, dan tarif.</li>
+<li>Pengguna menekan <strong>Pesan PO Bus</strong> dan memilih rentang tanggal.</li>
+<li>Aplikasi memeriksa ketersediaan unit pada rentang tersebut.</li>
+<li>Pengguna memilih tujuan opsional, mengisi titik jemput dan catatan, lalu melihat ringkasan biaya.</li>
+<li>Pengguna membuat pesanan; server menghitung total, DP, dan sisa, lalu membuat kode pesanan.</li>
+<li>Pengguna memilih pembayaran online Midtrans atau transfer manual untuk DP.</li>
+<li>Setelah pembayaran manual diunggah, pesanan masuk ke <code>waiting_verification</code>; setelah Midtrans berhasil, status disinkronkan.</li>
+<li>Admin memverifikasi pembayaran; DP yang disetujui mengubah pesanan menjadi <code>confirmed</code>.</li>
+<li>Pengguna melunasi sisa pembayaran; pelunasan yang disetujui menandai pesanan lunas.</li>
+<li>Pengguna dapat mencetak/membagikan invoice untuk pembayaran yang disetujui.</li>
+<li>Admin memulai perjalanan (<code>on_trip</code>) dan menyelesaikan pesanan (<code>completed</code>).</li>
+<li>Pengguna memantau seluruh perubahan melalui timeline status dan riwayat pembayaran.</li>
+</ol>
+<h2 id="102-alur-administrator">10.2 Alur Administrator</h2>
+<ol>
+<li>Admin masuk melalui aplikasi Flutter atau panel web Filament.</li>
+<li>Admin melihat dasbor statistik dan daftar pekerjaan yang menunggu verifikasi.</li>
+<li>Admin mengelola PO Bus: menambah, mengubah, mengunggah logo/foto/video, mengatur fasilitas, tarif, dan status.</li>
+<li>Admin mengelola tujuan dan biaya tambahan.</li>
+<li>Admin memantau pesanan masuk, mencari berdasarkan kode/nama/PO Bus, dan memfilter status.</li>
+<li>Admin membuka detail pesanan dan memeriksa bukti pembayaran.</li>
+<li>Admin menyetujui atau menolak pembayaran; penolakan disertai catatan.</li>
+<li>Admin mengubah status pesanan sesuai alur: konfirmasi → mulai perjalanan → selesai, atau pembatalan bila diizinkan.</li>
+<li>Admin mengubah pengaturan perusahaan, kontak, warna aksen, DP, dan rekening bank.</li>
+<li>Perubahan langsung terlihat di aplikasi pelanggan karena database dan media dipakai bersama.</li>
+</ol>
+<h2 id="103-state-machine-pesanan">10.3 State Machine Pesanan</h2>
+<div class="diagram state">
+  <div class="state-row">
+    <div class="state">pending</div>
+    <div class="state-arrow">→</div>
+    <div class="state">waiting_verification</div>
+    <div class="state-arrow">→</div>
+    <div class="state">confirmed</div>
+    <div class="state-arrow">→</div>
+    <div class="state">on_trip</div>
+    <div class="state-arrow">→</div>
+    <div class="state">completed</div>
+  </div>
+  <div class="state-note">pending / waiting_verification → <strong>cancelled</strong> (sesuai aturan DP)</div>
+</div>
+
+<p class="figure-caption">Gambar 10.1 — State machine pesanan MyParwis.</p>
+
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Label UI</th>
+<th>Makna</th>
+<th>Pemblokir ketersediaan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code></td>
+<td>Pending</td>
+<td>Pesanan dibuat, menunggu pembayaran DP</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td><code>waiting_verification</code></td>
+<td>Menunggu Verifikasi</td>
+<td>Bukti pembayaran diunggah, menunggu admin</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td><code>confirmed</code></td>
+<td>Dikonfirmasi</td>
+<td>DP disetujui atau pesanan dikonfirmasi admin</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td><code>on_trip</code></td>
+<td>Berjalan</td>
+<td>Perjalanan sedang berlangsung</td>
+<td>Ya</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>Selesai</td>
+<td>Perjalanan selesai</td>
+<td>Tidak</td>
+</tr>
+<tr>
+<td><code>cancelled</code></td>
+<td>Dibatalkan</td>
+<td>Pesanan dibatalkan</td>
+<td>Tidak</td>
+</tr>
+</tbody>
+</table>
+<h2 id="104-aturan-pembayaran-dan-pembatalan">10.4 Aturan Pembayaran dan Pembatalan</h2>
+<ul>
+<li>DP default 50% dari total, dapat diubah admin melalui <code>app_settings.dp_percentage</code>.</li>
+<li>Pelunasan hanya dapat dibayar setelah DP disetujui.</li>
+<li>DP yang sudah disetujui tidak dapat dibayar ulang.</li>
+<li>Pembayaran manual yang menunggu verifikasi tidak dapat digantikan oleh transaksi Midtrans baru untuk jenis yang sama sampai diproses.</li>
+<li>Pembayaran manual baru dapat menggantikan transaksi Midtrans yang belum dibayar.</li>
+<li>Pembatalan pelanggan diizinkan pada <code>pending</code>, atau <code>waiting_verification</code> yang belum memiliki DP disetujui.</li>
+<li>Pembatalan admin mengikuti aturan yang sama dan dapat disertai catatan.</li>
+<li>Pesanan yang sudah <code>confirmed</code> atau <code>on_trip</code> tidak dapat dibatalkan melalui alur biasa.</li>
+</ul>
+<h1 id="11-teknologi">11. Teknologi</h1>
+<table>
+<thead>
+<tr>
+<th>Komponen</th>
+<th>Teknologi</th>
+<th>Fungsi Utama</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aplikasi mobile</td>
+<td>Flutter 3.50.2, Dart 3.14</td>
+<td>Antarmuka pelanggan dan admin in-app</td>
+</tr>
+<tr>
+<td>State management</td>
+<td>Provider, ChangeNotifier</td>
+<td>Sinkronisasi state sesi, tema, dan data</td>
+</tr>
+<tr>
+<td>HTTP client</td>
+<td><code>http</code></td>
+<td>Request JSON dan multipart</td>
+</tr>
+<tr>
+<td>Penyimpanan token</td>
+<td><code>flutter_secure_storage</code></td>
+<td>Token JWT yang aman</td>
+</tr>
+<tr>
+<td>Preferensi</td>
+<td><code>shared_preferences</code></td>
+<td>Tema, aksen, alamat server</td>
+</tr>
+<tr>
+<td>Media</td>
+<td><code>image_picker</code>, <code>file_picker</code>, <code>cached_network_image</code>, <code>video_player</code>, <code>fvp</code></td>
+<td>Unggah dan tampilan media</td>
+</tr>
+<tr>
+<td>Pembayaran</td>
+<td><code>webview_flutter</code>, Midtrans Snap</td>
+<td>Halaman pembayaran online</td>
+</tr>
+<tr>
+<td>Invoice</td>
+<td><code>pdf</code>, <code>printing</code></td>
+<td>Pembuatan, pratinjau, cetak, bagikan</td>
+</tr>
+<tr>
+<td>Autentikasi</td>
+<td><code>google_sign_in</code></td>
+<td>Login Google</td>
+</tr>
+<tr>
+<td>API utama</td>
+<td>FastAPI, SQLAlchemy 2, Strawberry GraphQL, Alembic</td>
+<td>REST, GraphQL, migrasi</td>
+</tr>
+<tr>
+<td>Keamanan API</td>
+<td>PyJWT, pwdlib/Argon2, bcrypt</td>
+<td>Token dan hash password</td>
+</tr>
+<tr>
+<td>Panel admin web</td>
+<td>Laravel 13.45, Filament 3.3.61, Sanctum</td>
+<td>CRUD dan verifikasi</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>MySQL 8.4.5</td>
+<td>Penyimpanan relasional</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Docker Compose, Adminer, skrip shell</td>
+<td>Reproduksibilitas lingkungan</td>
+</tr>
+<tr>
+<td>Pengujian</td>
+<td><code>flutter test</code>, <code>pytest</code>, <code>php artisan test</code></td>
+<td>Verifikasi otomatis</td>
+</tr>
+<tr>
+<td>Version control</td>
+<td>Git</td>
+<td>Riwayat perubahan</td>
+</tr>
+</tbody>
+</table>
+<h1 id="12-asumsi">12. Asumsi</h1>
+<ol>
+<li>Data awal PO Bus, tujuan, tarif, dan akun admin tersedia melalui seeder atau input manual.</li>
+<li>Pengguna memiliki perangkat Android atau lingkungan web/desktop yang kompatibel dengan Flutter.</li>
+<li>Pengguna memiliki koneksi internet yang cukup stabil untuk mengakses API.</li>
+<li>Pembayaran manual menggunakan transfer bank dan bukti digital; pembayaran online menggunakan Midtrans sandbox.</li>
+<li>Pengembang mengerjakan proyek secara individual dalam satu semester.</li>
+<li>Lingkungan pengembangan memiliki PHP 8.3, Python 3.12, Flutter 3.50, MySQL 8.4, dan JDK 21 untuk build Android.</li>
+<li>Panel Filament dan FastAPI dijalankan pada mesin yang sama atau dapat menjangkau database yang sama.</li>
+<li>Midtrans sandbox memerlukan koneksi internet dan, untuk webhook, URL publik/tunnel.</li>
+<li>Nama “MyParwis” dapat berubah berdasarkan evaluasi akademik.</li>
+<li>Proyek ditujukan untuk kebutuhan akademik, bukan layanan komersial skala besar.</li>
+</ol>
+<h1 id="13-risiko-dan-mitigasi">13. Risiko dan Mitigasi</h1>
+<table>
+<thead>
+<tr>
+<th>Risiko</th>
+<th>Dampak</th>
+<th>Mitigasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Integrasi Flutter dan API gagal</td>
+<td>Data katalog/pesanan tidak tampil</td>
+<td>Kontrak API jelas, dokumentasi OpenAPI, penanganan galat, pengujian service</td>
+</tr>
+<tr>
+<td>Double-booking</td>
+<td>Dua pelanggan memesan unit yang sama</td>
+<td>Validasi <code>unit_count</code>, status pemblokir, indeks tanggal, transaksi database</td>
+</tr>
+<tr>
+<td>Webhook Midtrans tidak sampai</td>
+<td>Status pembayaran tidak berubah</td>
+<td>Endpoint sync status, mode simulasi, tombol muat ulang</td>
+</tr>
+<tr>
+<td>Kunci Midtrans/Google belum diisi</td>
+<td>Fitur online tidak aktif</td>
+<td>Mode simulasi dan pesan konfigurasi yang jelas</td>
+</tr>
+<tr>
+<td>Bukti pembayaran terlalu besar</td>
+<td>Unggah gagal</td>
+<td>Kompresi gambar di klien, batas 8 MB, pesan validasi</td>
+</tr>
+<tr>
+<td>Video 50 MB membebani perangkat</td>
+<td>Pemutaran lambat</td>
+<td>Batas ukuran, impor lokal, fallback foto, <code>video_player</code>/<code>fvp</code></td>
+</tr>
+<tr>
+<td>Database tidak responsif</td>
+<td>Aplikasi error</td>
+<td>Health check <code>503</code>, pesan ramah, timeout, tombol coba lagi</td>
+</tr>
+<tr>
+<td>Perbedaan skema FastAPI/Laravel</td>
+<td>Data tidak konsisten</td>
+<td>Migrasi terkoordinasi, baseline, <code>db-init</code> idempoten, pengujian</td>
+</tr>
+<tr>
+<td>Kredensial terekspos</td>
+<td>Akses tidak sah</td>
+<td><code>.env</code>, <code>.env.example</code>, <code>.gitignore</code>, tidak commit rahasia</td>
+</tr>
+<tr>
+<td>Layar sempit/overflow</td>
+<td>UI tidak nyaman</td>
+<td>Widget responsif, pengujian 430 px, <code>IntrinsicHeight</code>, <code>Flexible</code></td>
+</tr>
+<tr>
+<td>Build Android gagal</td>
+<td>Tidak dapat didemonstrasikan</td>
+<td>JDK 21, arm64-v8a, dokumentasi build, obfuscation</td>
+</tr>
+<tr>
+<td>Waktu pengembangan terbatas</td>
+<td>Fitur tidak selesai</td>
+<td>Prioritas MVP, iterasi bertahap, fitur lanjutan didokumentasikan</td>
+</tr>
+</tbody>
+</table>
+<h1 id="14-kriteria-penerimaan">14. Kriteria Penerimaan</h1>
+<h2 id="141-aplikasi-pelanggan">14.1 Aplikasi Pelanggan</h2>
+<ol>
+<li>Aplikasi dapat dijalankan pada Android, web, atau Linux desktop.</li>
+<li>Pengguna dapat registrasi, login email/password, dan login Google (bila dikonfigurasi).</li>
+<li>Pengguna dapat melihat beranda, katalog, detail PO Bus, dan tujuan.</li>
+<li>Pengguna dapat mencari dan memfilter PO Bus berdasarkan kategori.</li>
+<li>Pengguna dapat melihat ketersediaan unit pada rentang tanggal.</li>
+<li>Pengguna dapat membuat pesanan dengan tanggal, tujuan, titik jemput, dan catatan.</li>
+<li>Total, DP, dan sisa pelunasan dihitung benar oleh server.</li>
+<li>Pengguna dapat membayar DP/pelunasan melalui Midtrans atau transfer manual.</li>
+<li>Pengguna dapat mengunggah bukti transfer dan melihat status verifikasi.</li>
+<li>Pengguna dapat melihat riwayat pesanan, timeline status, dan membatalkan sesuai aturan.</li>
+<li>Pengguna dapat melihat, mencetak, dan membagikan invoice PDF.</li>
+<li>Pengguna dapat mengubah tema, aksen, avatar, dan alamat server.</li>
+<li>Aplikasi menampilkan loading, empty state, dan pesan galat yang ramah.</li>
+</ol>
+<h2 id="142-panel-admin">14.2 Panel Admin</h2>
+<ol>
+<li>Admin dapat masuk ke panel Flutter dan panel Filament.</li>
+<li>Pelanggan tidak dapat mengakses endpoint/panel admin.</li>
+<li>Admin dapat mengelola PO Bus, foto, logo, video, dan status.</li>
+<li>Admin dapat mengelola tujuan dan biaya tambahan.</li>
+<li>Admin dapat melihat, mencari, dan memfilter pesanan.</li>
+<li>Admin dapat menyetujui/menolak pembayaran dengan catatan.</li>
+<li>Admin dapat mengonfirmasi, memulai, menyelesaikan, dan membatalkan pesanan sesuai aturan.</li>
+<li>Admin dapat mengubah pengaturan aplikasi dan melihat efeknya di aplikasi.</li>
+<li>PO Bus dengan riwayat pesanan tidak dapat dihapus.</li>
+</ol>
+<h2 id="143-backend-api-dan-database">14.3 Backend, API, dan Database</h2>
+<ol>
+<li>FastAPI menyediakan REST dan GraphQL yang dapat diakses.</li>
+<li>Dokumentasi OpenAPI, ReDoc, dan GraphiQL tersedia.</li>
+<li>Endpoint health membedakan kondisi API dan database.</li>
+<li>JWT dan Argon2id bekerja; token Sanctum lama tetap diterima.</li>
+<li>Endpoint admin mengembalikan <code>403</code> untuk non-admin.</li>
+<li>Ketersediaan menghitung unit dan status pemblokir dengan benar.</li>
+<li>Pembayaran manual dan Midtrans mengubah status pesanan sesuai aturan.</li>
+<li>Invoice hanya dibuat untuk pembayaran yang disetujui.</li>
+<li>Database menyimpan relasi dengan foreign key dan indeks.</li>
+<li>Media dapat diakses melalui <code>/storage</code>.</li>
+</ol>
+<h2 id="144-dokumentasi-dan-deployment">14.4 Dokumentasi dan Deployment</h2>
+<ol>
+<li>README memuat cara menjalankan Flutter, FastAPI, Laravel/Filament, dan Docker.</li>
+<li><code>.env.example</code> tersedia untuk konfigurasi.</li>
+<li>Migrasi dapat dijalankan ulang tanpa merusak data.</li>
+<li>Aplikasi dapat didemonstrasikan secara utuh di lingkungan lokal.</li>
+<li>Dokumen BRD/PRD konsisten dengan implementasi.</li>
+</ol>
+<h2 id="145-hasil-verifikasi-saat-ini">14.5 Hasil Verifikasi Saat Ini</h2>
+<table>
+<thead>
+<tr>
+<th>Pemeriksaan</th>
+<th>Hasil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flutter test</code></td>
+<td><strong>36 test lulus</strong></td>
+</tr>
+<tr>
+<td><code>pytest</code> (FastAPI)</td>
+<td><strong>26 test lulus</strong></td>
+</tr>
+<tr>
+<td><code>php artisan test</code></td>
+<td><strong>45 test lulus / 243 assertion</strong></td>
+</tr>
+<tr>
+<td><code>flutter analyze</code></td>
+<td>0 error / 0 warning (info deprecation lama)</td>
+</tr>
+<tr>
+<td><code>flutter build web</code></td>
+<td>Sukses</td>
+</tr>
+<tr>
+<td><code>flutter build apk --release</code></td>
+<td>Sukses, sekitar 22,5 MB, arm64-v8a</td>
+</tr>
+<tr>
+<td>E2E pelanggan</td>
+<td>Login → katalog → booking → pembayaran → invoice</td>
+</tr>
+<tr>
+<td>E2E admin</td>
+<td>Verifikasi pembayaran → status pesanan → pengaturan</td>
+</tr>
+</tbody>
+</table>
+<h1 id="15-use-case">15. Use Case</h1>
+<h2 id="151-aktor-dan-use-case">15.1 Aktor dan Use Case</h2>
+<table>
+<thead>
+<tr>
+<th>Aktor</th>
+<th>Use Case</th>
+<th>Penjelasan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pelanggan</td>
+<td>Registrasi dan login</td>
+<td>Membuat akun, masuk dengan email/password atau Google</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Menjelajahi beranda</td>
+<td>Melihat hero, tujuan populer, dan PO Bus pilihan</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Mencari dan memfilter PO Bus</td>
+<td>Mencari berdasarkan nama/alamat/plat dan filter kategori</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Melihat detail PO Bus</td>
+<td>Melihat foto, video, fasilitas, kontak, ketentuan, tarif</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Memeriksa ketersediaan</td>
+<td>Memilih tanggal dan melihat unit tersedia</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Membuat pesanan</td>
+<td>Mengisi tanggal, tujuan, titik jemput, catatan</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Membayar DP</td>
+<td>Transfer manual atau Midtrans Snap</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Melunasi pesanan</td>
+<td>Membayar sisa setelah DP disetujui</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Mengunggah bukti</td>
+<td>Mengirim bukti transfer dari kamera/galeri</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Memantau status</td>
+<td>Melihat timeline dan riwayat pembayaran</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Mencetak invoice</td>
+<td>Pratinjau, cetak, bagikan PDF</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Membatalkan pesanan</td>
+<td>Sesuai aturan status dan DP</td>
+</tr>
+<tr>
+<td>Pelanggan</td>
+<td>Mengelola profil</td>
+<td>Avatar, tema, aksen, status server, logout</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Login admin</td>
+<td>Masuk ke panel Flutter atau Filament</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Mengelola PO Bus</td>
+<td>CRUD, foto, logo, video, fasilitas, tarif, status</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Mengelola tujuan</td>
+<td>CRUD tujuan dan biaya tambahan</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Mengelola pesanan</td>
+<td>Cari, filter, detail, konfirmasi, mulai, selesai, batal</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Memverifikasi pembayaran</td>
+<td>Setujui/tolak bukti dengan catatan</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Mengelola pengaturan</td>
+<td>Brand, kontak, aksen, DP, rekening</td>
+</tr>
+<tr>
+<td>Administrator</td>
+<td>Memantau dasbor</td>
+<td>Statistik, pembayaran tertunda, pesanan terbaru</td>
+</tr>
+</tbody>
+</table>
+<h2 id="152-catatan-otorisasi">15.2 Catatan Otorisasi</h2>
+<ul>
+<li>Seluruh use case administrator memerlukan token dengan peran <code>admin</code>.</li>
+<li>Panel Filament membatasi akses melalui <code>canAccessPanel</code>.</li>
+<li>API admin membatasi akses melalui dependency <code>get_admin_user</code> dan middleware <code>EnsureUserIsAdmin</code>.</li>
+<li>Pelanggan hanya dapat mengakses pesanan dan pembayaran miliknya sendiri.</li>
+</ul>
+<h1 id="lampiran-a-batasan-penelitian-dan-pengembangan">Lampiran A. Batasan Penelitian dan Pengembangan</h1>
+<ol>
+<li>Proyek dikerjakan secara individual dalam satu semester mata kuliah Pemrograman Mobile.</li>
+<li>Fokus utama adalah reservasi dan pengelolaan PO Bus pariwisata melalui aplikasi Flutter, API FastAPI, dan panel admin Laravel/Filament.</li>
+<li>Data awal PO Bus dan tujuan diinput melalui seeder atau panel admin.</li>
+<li>Pembayaran online memakai Midtrans <strong>sandbox</strong>; pembayaran manual tetap tersedia.</li>
+<li>Pelacakan GPS, chat, push notification, ulasan, dan multi-bahasa tidak termasuk versi ini.</li>
+<li>Android menjadi target utama; web dan Linux desktop dipakai untuk demonstrasi dan pengujian.</li>
+<li>Nama “MyParwis” dapat disesuaikan berdasarkan evaluasi.</li>
+<li>Kriteria keberhasilan dapat disesuaikan dengan rubrik dosen pengampu.</li>
+<li>Klaim manfaat didasarkan pada efisiensi alur digital dibandingkan proses manual, bukan klaim komersial skala besar.</li>
+</ol>
+<h1 id="lampiran-b-endpoint-utama">Lampiran B. Endpoint Utama</h1>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Endpoint</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/health</code></td>
+<td>Status API dan database</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/settings</code></td>
+<td>Pengaturan publik</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/buses</code></td>
+<td>Katalog PO Bus (search, category, capacity, price)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/buses/{id}</code></td>
+<td>Detail PO Bus</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/buses/{id}/availability</code></td>
+<td>Ketersediaan unit</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/destinations</code></td>
+<td>Daftar tujuan aktif</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/auth/register</code></td>
+<td>Registrasi</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/auth/login</code></td>
+<td>Login JWT</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/auth/google</code></td>
+<td>Login Google</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/users/me</code></td>
+<td>Profil pengguna</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/users/me/avatar</code></td>
+<td>Unggah avatar</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/users/me/avatar</code></td>
+<td>Hapus avatar</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/logout</code></td>
+<td>Logout</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/bookings</code></td>
+<td>Daftar pesanan pengguna</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/bookings</code></td>
+<td>Buat pesanan</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/bookings/{code}</code></td>
+<td>Detail pesanan</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/bookings/{code}/cancel</code></td>
+<td>Batalkan pesanan</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/bookings/{code}/payments</code></td>
+<td>Unggah bukti manual</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/bookings/{code}/payments/snap</code></td>
+<td>Buat transaksi Midtrans</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/bookings/{code}/payments/{id}/simulate</code></td>
+<td>Simulasi pembayaran</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/bookings/{code}/payments/{id}/sync</code></td>
+<td>Sinkronisasi status Midtrans</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/payments/midtrans/notification</code></td>
+<td>Webhook Midtrans</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/dashboard</code></td>
+<td>Statistik admin</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/bookings</code></td>
+<td>Daftar pesanan admin</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/bookings/{code}</code></td>
+<td>Detail pesanan admin</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/bookings/{code}/confirm</code></td>
+<td>Konfirmasi</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/bookings/{code}/start-trip</code></td>
+<td>Mulai perjalanan</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/bookings/{code}/complete</code></td>
+<td>Selesaikan</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/bookings/{code}/cancel</code></td>
+<td>Batalkan</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/payments</code></td>
+<td>Daftar pembayaran</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/payments/{id}/approve</code></td>
+<td>Setujui pembayaran</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/payments/{id}/reject</code></td>
+<td>Tolak pembayaran</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/buses</code></td>
+<td>Daftar PO Bus admin</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/buses</code></td>
+<td>Tambah PO Bus</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/admin/buses/{id}</code></td>
+<td>Ubah PO Bus</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/buses/{id}</code></td>
+<td>Hapus PO Bus</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/buses/{id}/photos</code></td>
+<td>Unggah foto</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/buses/{id}/photos/{photo}</code></td>
+<td>Hapus foto</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/buses/{id}/photos/{photo}/primary</code></td>
+<td>Jadikan foto utama</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/buses/{id}/video</code></td>
+<td>Unggah video</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/buses/{id}/video</code></td>
+<td>Hapus video</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/buses/{id}/logo</code></td>
+<td>Unggah logo</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/admin/buses/{id}/logo</code></td>
+<td>Hapus logo</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/settings</code></td>
+<td>Pengaturan admin</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/admin/settings</code></td>
+<td>Simpan pengaturan</td>
+</tr>
+</tbody>
+</table>
+<h1 id="lampiran-c-catatan-untuk-revisi-berikutnya">Lampiran C. Catatan untuk Revisi Berikutnya</h1>
+<ol>
+<li>Tambahkan notifikasi push/in-app untuk perubahan status pesanan dan pengingat pelunasan.</li>
+<li>Pertimbangkan alur refund dan pembatalan otomatis dengan pencatatan keuangan.</li>
+<li>Tambahkan laporan ekspor (CSV/PDF) untuk pendapatan dan operasional.</li>
+<li>Evaluasi kebutuhan multi-bahasa dan multi-mata uang.</li>
+<li>Pertimbangkan ulasan/rating PO Bus dengan moderasi.</li>
+<li>Tambahkan pemantauan performa endpoint dan log audit tingkat lanjut.</li>
+<li>Finalisasi rubrik penilaian dan umpan balik dosen pengampu.</li>
+</ol>
+  </main>
+</body>
+</html>
